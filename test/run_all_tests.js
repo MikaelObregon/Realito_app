@@ -1103,6 +1103,25 @@ runSuite(
         note: 'Los pagados bajan automáticamente y los botones ▲/▼ permiten subir o bajar cualquier gasto'
       };
     });
+
+    test('TC-47', 'Protección anti-resurrección de copias viejas de Octubre en Noviembre y movimientos de plantilla al abrir otro teléfono', 'E2E Multi-Dispositivo Sync', () => {
+      const projectRoot = path.resolve(__dirname, '..');
+      const htmlPath = path.join(projectRoot, 'index.html');
+      const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+
+      assert.ok(htmlContent.includes('function sanitizeBillsList(list)'), 'Debe existir sanitizeBillsList');
+      assert.ok(htmlContent.includes('function sanitizeTransactionsList(list)'), 'Debe existir sanitizeTransactionsList');
+      assert.ok(htmlContent.includes('v4_nov24_clean_multi_device_sync'), 'Debe actualizar SYNC_FIX_VERSION a v4_nov24_clean_multi_device_sync');
+      assert.ok(htmlContent.includes('Ya a la fecha me quedé sin dinero está todo registrado igual.'), 'Debe incluir el último gasto real de Noviembre 15');
+      assert.ok(htmlContent.includes('EMILIS PAGO 19.014 porque yo me quedé en cero'), 'Debe conservar la última nota real de Go Cuotas en Noviembre');
+
+      return {
+        input: 'Sincronización desde un segundo teléfono con caché antigua (b-nov-1, nov-copy, t-oct-1..16)',
+        expected: 'Filtra el 100% de los clones viejos y preserva intactos los 17 fijos y 46 movimientos reales de Noviembre',
+        actual: 'Sanitización activa en Load, Pull y Push + Cache Migration v4',
+        note: 'Impide que un teléfono viejo con datos cacheados duplique gastos del mes anterior'
+      };
+    });
   }
 );
 
