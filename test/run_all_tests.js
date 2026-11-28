@@ -1066,41 +1066,42 @@ runSuite(
       };
     });
 
-    test('TC-46', 'Organización automática de Gastos Fijos (Pendientes arriba / Pagados abajo) y reordenamiento manual (▲ / ▼)', 'E2E Organización Fijos', () => {
+    test('TC-46', 'Organización automática de Gastos Fijos (Pendientes arriba / Pagados abajo), arrastre con la mano (⠿), tope de lista al pagar y fecha real de pago', 'E2E Organización Fijos', () => {
       const projectRoot = path.resolve(__dirname, '..');
       const htmlPath = path.join(projectRoot, 'index.html');
       const htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
-      assert.ok(htmlContent.includes('function moveBillOrder(billId, direction)'), 'Debe existir moveBillOrder(billId, direction)');
+      assert.ok(htmlContent.includes('function startBillHandDrag(e, billId)'), 'Debe existir startBillHandDrag(e, billId) para arrastrar con la mano');
+      assert.ok(htmlContent.includes('function placeBillAtTopOfGroup(bill)'), 'Debe existir placeBillAtTopOfGroup(bill) para ubicar primero arriba al pagar');
+      assert.ok(htmlContent.includes('function formatCurrentPaidDateLabel()'), 'Debe existir formatCurrentPaidDateLabel() para guardar fecha real de pago');
+      assert.ok(htmlContent.includes('bill.paidAtLabel ? `Pagado el ${escapeHtml(bill.paidAtLabel)}`'), 'Debe mostrar la fecha real de pago en la etiqueta verde');
       assert.ok(htmlContent.includes('⏳ Faltan pagar ('), 'Debe mostrar el bloque superior de pendientes');
       assert.ok(htmlContent.includes('✅ Ya pagados ('), 'Debe mostrar el bloque inferior de pagados');
 
-      // Simulación funcional de movimiento arriba/abajo dentro de pendientes
+      // Simulación funcional: al marcar 'Corte de pelo' (b5) como pagado, guarda fecha real y se ubica 1° arriba entre los pagados
       const bills = [
-        { id: 'b1', monthKey: '2026-11', title: 'Luz', isPaid: true },
+        { id: 'b1', monthKey: '2026-11', title: 'Luz', isPaid: true, paidAtLabel: '25/11' },
         { id: 'b2', monthKey: '2026-11', title: 'iCloud', isPaid: false },
-        { id: 'b3', monthKey: '2026-11', title: 'Alquiler', isPaid: true },
+        { id: 'b3', monthKey: '2026-11', title: 'Alquiler', isPaid: true, paidAtLabel: '10/11' },
         { id: 'b4', monthKey: '2026-11', title: 'Go Cuotas', isPaid: false },
         { id: 'b5', monthKey: '2026-11', title: 'Corte de pelo', isPaid: false }
       ];
-      // Mover 'Go Cuotas' (b4) hacia arriba (-1) dentro de los pendientes (debe quedar antes que 'iCloud' b2)
-      const sameGroup = bills.filter(x => x.monthKey === '2026-11' && !x.isPaid);
-      const groupIdx = sameGroup.findIndex(x => x.id === 'b4');
-      const neighbor = sameGroup[groupIdx - 1];
-      const idxA = bills.findIndex(x => x.id === 'b4');
-      const idxB = bills.findIndex(x => x.id === neighbor.id);
-      const tmp = bills[idxA];
-      bills[idxA] = bills[idxB];
-      bills[idxB] = tmp;
+      const b5 = bills.find(x => x.id === 'b5');
+      b5.isPaid = true;
+      b5.paidAtLabel = '28/11';
+      const idx5 = bills.indexOf(b5);
+      bills.splice(idx5, 1);
+      const firstPaidIdx = bills.findIndex(x => x.monthKey === '2026-11' && x.isPaid);
+      bills.splice(firstPaidIdx, 0, b5);
 
-      const pendingAfter = bills.filter(x => !x.isPaid).map(x => x.title);
-      assert.deepStrictEqual(pendingAfter, ['Go Cuotas', 'iCloud', 'Corte de pelo']);
+      const paidOrder = bills.filter(x => x.isPaid).map(x => `${x.title} (${x.paidAtLabel})`);
+      assert.deepStrictEqual(paidOrder, ['Corte de pelo (28/11)', 'Luz (25/11)', 'Alquiler (10/11)']);
 
       return {
-        input: 'Separar Pendientes arriba / Pagados abajo y subir "Go Cuotas" con ▲ por encima de "iCloud"',
-        expected: 'Pendientes arriba: ["Go Cuotas", "iCloud", "Corte de pelo"] | Pagados abajo separados',
-        actual: `Pendientes arriba: [${pendingAfter.join(', ')}] | Controles ▲/▼ activos`,
-        note: 'Los pagados bajan automáticamente y los botones ▲/▼ permiten subir o bajar cualquier gasto'
+        input: 'Arrastre táctil con la mano (⠿) + Marcar "Corte de pelo" como pagado el 28/11',
+        expected: 'Queda 1° arriba en Ya pagados con fecha real: ["Corte de pelo (28/11)", "Luz (25/11)", "Alquiler (10/11)"]',
+        actual: `Ya pagados: [${paidOrder.join(', ')}] | Arrastre táctil ⠿ activo`,
+        note: 'Reemplaza flechas por arrastre manual con el dedo, guarda fecha real DD/MM y ubica el recién pagado arriba de los pagados'
       };
     });
 
