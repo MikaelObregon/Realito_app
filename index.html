@@ -1372,6 +1372,23 @@
       return `${DAYS_ES[d.getDay()]} ${d.getDate()}`;
     }
 
+    function extractDayNumberFromLabel(dayLabel) {
+      if (!dayLabel || typeof dayLabel !== 'string') return 0;
+      const trimmed = dayLabel.trim();
+      const match = trimmed.match(/\b(\d{1,2})\b/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num >= 1 && num <= 31) return num;
+      }
+      if (/^hoy\b/i.test(trimmed)) return new Date().getDate();
+      if (/^ayer\b/i.test(trimmed)) {
+        const y = new Date();
+        y.setDate(y.getDate() - 1);
+        return y.getDate();
+      }
+      return 0;
+    }
+
     function updateLiveSystemClock() {
       const now = new Date();
       const dayName = DAYS_ES[now.getDay()];
@@ -2069,7 +2086,7 @@
       if (filteredTx.length === 0) {
         txContainer.innerHTML = `<div class="solid-card p-4 rounded-2xl text-xs text-center" style="color: var(--text-muted);">No se encontraron movimientos con ese filtro.</div>`;
       } else {
-        // Agrupar movimientos por dayLabel
+        // Agrupar movimientos por dayLabel y ordenar los días cronológicamente (más reciente arriba)
         const groupsOrder = [];
         const groupsMap = {};
         filteredTx.forEach(tx => {
@@ -2079,6 +2096,7 @@
           }
           groupsMap[tx.dayLabel].push(tx);
         });
+        groupsOrder.sort((a, b) => extractDayNumberFromLabel(b) - extractDayNumberFromLabel(a));
 
         txContainer.innerHTML = groupsOrder.map(dayLabel => {
           const items = groupsMap[dayLabel];
@@ -2148,7 +2166,7 @@
         const prevCount = monthlyBills.filter(b => b.monthKey === prevMonthKey).length;
         const curCount = mBills.length;
         const idxActive = MONTH_ORDER.indexOf(currentActiveMonth);
-        const shouldShow = prevCount > 0 && (idxSel >= idxActive) && (curCount < prevCount);
+        const shouldShow = prevCount > 0 && (idxSel >= idxActive) && (curCount === 0);
         if (shouldShow) {
           copyBox.classList.remove('is-hidden');
           const btn = copyBox.querySelector('button');
@@ -4015,9 +4033,11 @@
       lines.push(``);
 
       lines.push(`💼 INGRESOS DEL MES (${incomes.length}):`);
-      incomes.forEach(inc => {
-        lines.push(`+ ${inc.note}: $ ${inc.amount.toLocaleString('es-AR')} (${inc.dayLabel})`);
-      });
+      [...incomes]
+        .sort((a, b) => extractDayNumberFromLabel(b.dayLabel) - extractDayNumberFromLabel(a.dayLabel))
+        .forEach(inc => {
+          lines.push(`+ ${inc.note}: $ ${inc.amount.toLocaleString('es-AR')} (${inc.dayLabel})`);
+        });
       lines.push(``);
 
       lines.push(`🧾 GASTOS DIARIOS POR DÍA:`);
@@ -4030,6 +4050,7 @@
         }
         dayMap[tx.dayLabel].push(tx);
       });
+      dayGroups.sort((a, b) => extractDayNumberFromLabel(b) - extractDayNumberFromLabel(a));
 
       if (dayGroups.length === 0) {
         lines.push(`  (Sin gastos diarios cargados)`);
@@ -4447,7 +4468,7 @@
     // Registro de Service Worker para soporte Offline 100% y Auto-actualización Silenciosa
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=17').then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=18').then((reg) => {
           reg.update().catch(() => {});
           setInterval(() => {
             reg.update().catch(() => {});

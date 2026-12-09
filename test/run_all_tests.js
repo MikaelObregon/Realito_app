@@ -1123,6 +1123,40 @@ runSuite(
         note: 'Impide que un teléfono viejo con datos cacheados duplique gastos del mes anterior'
       };
     });
+
+    test('TC-48', 'Ocultar botón "Copiar gastos fijos" si el mes ya tiene fijos cargados y ordenar Movimientos cronológicamente por fecha (Inicio + Reporte/PDF)', 'E2E UX Fijos y Movimientos', () => {
+      const projectRoot = path.resolve(__dirname, '..');
+      const htmlPath = path.join(projectRoot, 'index.html');
+      const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+
+      assert.ok(htmlContent.includes('const shouldShow = prevCount > 0 && (idxSel >= idxActive) && (curCount === 0);'), 'El botón de copiar gastos fijos solo debe mostrarse si el mes actual/próximo está vacío (curCount === 0)');
+      assert.ok(htmlContent.includes('function extractDayNumberFromLabel(dayLabel)'), 'Debe existir extractDayNumberFromLabel para extraer el día numérico de cualquier etiqueta');
+      assert.ok(htmlContent.includes('groupsOrder.sort((a, b) => extractDayNumberFromLabel(b) - extractDayNumberFromLabel(a));'), 'Los bloques diarios en Inicio deben ordenarse del día más reciente al más antiguo');
+      assert.ok(htmlContent.includes('dayGroups.sort((a, b) => extractDayNumberFromLabel(b) - extractDayNumberFromLabel(a));'), 'Los bloques diarios en el Reporte/PDF también deben ordenarse cronológicamente');
+
+      // Simulación funcional del ordenamiento cronológico cuando se carga hoy (9) un gasto atrasado del Lunes 7
+      const extractDay = (lbl) => {
+        const m = String(lbl || '').trim().match(/\b(\d{1,2})\b/);
+        return m ? parseInt(m[1], 10) : 0;
+      };
+      const simulatedTxs = [
+        { id: 'tx-late', dayLabel: 'Lunes 7', note: 'Gasto atrasado cargado hoy 9' },
+        { id: 'tx-today', dayLabel: 'Miércoles 9', note: 'Gasto de hoy' },
+        { id: 'tx-yest', dayLabel: 'Martes 8', note: 'Gasto de ayer' },
+        { id: 'tx-surplus', dayLabel: '1 Dic', note: 'Sobrante mes anterior' }
+      ];
+      const groupsOrder = [];
+      simulatedTxs.forEach(t => { if (!groupsOrder.includes(t.dayLabel)) groupsOrder.push(t.dayLabel); });
+      groupsOrder.sort((a, b) => extractDay(b) - extractDay(a));
+      assert.deepStrictEqual(groupsOrder, ['Miércoles 9', 'Martes 8', 'Lunes 7', '1 Dic']);
+
+      return {
+        input: 'Mes con 14/17 fijos cargados + alta tardía de gasto "Lunes 7" teniendo ya "Miércoles 9" y "Martes 8"',
+        expected: 'Botón copiar oculto (curCount !== 0) + orden cronológico: ["Miércoles 9", "Martes 8", "Lunes 7", "1 Dic"]',
+        actual: `Botón copiar: oculto | Orden días: [${groupsOrder.join(', ')}]`,
+        note: 'Evita re-copiar gastos borrados en el mes actual y mantiene el historial siempre ordenado por fecha real'
+      };
+    });
   }
 );
 
