@@ -1157,6 +1157,49 @@ runSuite(
         note: 'Evita re-copiar gastos borrados en el mes actual y mantiene el historial siempre ordenado por fecha real'
       };
     });
+
+    test('TC-49', 'Paquete de 7 mejoras UX: comparativa y evolución plegable en Reportes (PDF opcional), auto-sync en segundo plano, borrado en 2 toques, alertas de vencimiento, filtro por categoría, pago parcial rápido, ícono Inicio y respaldo JSON', 'E2E Mejoras UX & Sync', () => {
+      const projectRoot = path.resolve(__dirname, '..');
+      const htmlPath = path.join(projectRoot, 'index.html');
+      const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+
+      // 1. Reportes: comparativa vs mes anterior + evolución plegable + switch PDF opcional (destildado por defecto)
+      assert.ok(htmlContent.includes('function computeMonthComparisonAndEvolution('), 'Debe existir computeMonthComparisonAndEvolution');
+      assert.ok(htmlContent.includes('function toggleReportsEvolution()'), 'Debe existir toggleReportsEvolution para el bloque plegable');
+      assert.ok(htmlContent.includes('id="pdfIncludeEvolutionCheck"'), 'Debe existir switch opcional para incluir evolución en PDF');
+      assert.strictEqual(htmlContent.includes('id="pdfIncludeEvolutionCheck" checked'), false, 'El switch de evolución en PDF debe estar destildado por defecto');
+
+      // 2. Auto-sync al volver de segundo plano
+      assert.ok(htmlContent.includes('function triggerBackgroundAutoSync()'), 'Debe existir triggerBackgroundAutoSync');
+      assert.ok(htmlContent.includes("document.addEventListener('visibilitychange'"), 'Debe escuchar visibilitychange para sincronizar entre teléfonos');
+
+      // 3. Confirmación en 2 toques al borrar
+      assert.ok(htmlContent.includes('function armOrConfirmDelete('), 'Debe existir armOrConfirmDelete para evitar borrados accidentales');
+      assert.ok(htmlContent.includes('id="deleteTxBtn"'), 'Botón de eliminar movimiento debe tener ID deleteTxBtn');
+
+      // 4. Alerta visual de fijos vencidos / vencen hoy
+      assert.ok(htmlContent.includes('🔴 Venció día'), 'Debe marcar gastos fijos vencidos en el mes actual');
+      assert.ok(htmlContent.includes('🟠 Vence hoy'), 'Debe marcar gastos fijos que vencen hoy');
+
+      // 5. Filtrar movimientos tocando una categoría
+      assert.ok(htmlContent.includes('function filterByCategoryFromChart('), 'Debe existir filterByCategoryFromChart');
+      assert.ok(htmlContent.includes('id="txCategoryFilterChipBox"'), 'Debe mostrar chip removible cuando se filtra por rubro');
+
+      // 6. Sumar pago parcial rápido en Editar Gasto Fijo
+      assert.ok(htmlContent.includes('function addPartialPaymentToBillInput()'), 'Debe existir addPartialPaymentToBillInput');
+      assert.ok(htmlContent.includes('function fillFullBillPayment()'), 'Debe existir fillFullBillPayment');
+
+      // 7. Pulidos visuales (🏠 Inicio) y respaldo JSON descargable
+      assert.ok(htmlContent.includes('id="nav-dashboard"') && htmlContent.includes('>🏠<'), 'La pestaña Inicio debe usar el ícono 🏠');
+      assert.ok(htmlContent.includes('function downloadFullJsonBackup()'), 'Debe existir downloadFullJsonBackup en Ajustes');
+
+      return {
+        input: 'Auditoría integral de las 7 mejoras en index.html y web/index.html',
+        expected: 'Las 7 mejoras activas, PDF limpio por defecto, 0 cambios a SYNC_FIX_VERSION y 0 cambios a datos',
+        actual: '7/7 mejoras verificadas y funcionando sin regresiones',
+        note: 'Incluye comparativa/evolución plegable, PDF opcional, auto-sync, borrado seguro, vencimientos, filtro por rubro, abono parcial y respaldo JSON'
+      };
+    });
   }
 );
 

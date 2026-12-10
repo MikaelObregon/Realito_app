@@ -376,7 +376,10 @@
         <!-- Distribución por Categoría -->
         <div class="solid-card p-4 rounded-2xl">
           <div class="flex justify-between items-center mb-2.5">
-            <h3 class="text-xs font-bold uppercase" style="color: var(--text-muted);">Gastos Diarios por Rubro</h3>
+            <div>
+              <h3 class="text-xs font-bold uppercase" style="color: var(--text-muted);">Gastos Diarios por Rubro</h3>
+              <div class="text-[10px]" style="color: var(--text-muted);">Tocá un rubro para filtrar sus movimientos</div>
+            </div>
             <span class="text-xs font-bold" style="color:#10B981;" id="donutMonthLabel">Octubre 2026</span>
           </div>
           <div id="categoryBarsContainer" class="space-y-2.5"></div>
@@ -408,6 +411,16 @@
                 <button onclick="setTxTypeFilter('income')" id="tf-income" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold solid-elevated whitespace-nowrap cursor-pointer shrink-0">Ingresos</button>
               </div>
               <span class="text-[11px] font-bold whitespace-nowrap shrink-0 text-right truncate" style="color:#10B981;" id="txSearchSummaryBadge"></span>
+            </div>
+
+            <!-- Chip de filtro activo por categoría -->
+            <div id="txCategoryFilterChipBox" class="is-hidden pt-0.5">
+              <button type="button" onclick="clearTxCategoryFilter()" id="txCategoryFilterChipBtn"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer inline-flex items-center gap-1.5"
+                style="background: rgba(16,185,129,0.18); color: #10B981; border: 1px solid rgba(16,185,129,0.4);">
+                <span id="txCategoryFilterChipText">Filtrado por rubro</span>
+                <span>✕</span>
+              </button>
             </div>
           </div>
 
@@ -471,18 +484,22 @@
             <div class="solid-elevated p-2.5 rounded-xl">
               <div style="color: var(--text-muted);">Ingresos Totales</div>
               <div class="font-bold text-sm mt-0.5" style="color:#10B981;" id="repTabIncomeVal">$ 0</div>
+              <div class="text-[10px] font-bold mt-0.5 is-hidden" id="repTabIncomeDelta"></div>
             </div>
             <div class="solid-elevated p-2.5 rounded-xl">
               <div style="color: var(--text-muted);">Saldo Disponible Libre</div>
               <div class="font-bold text-sm mt-0.5" id="repTabAvailableVal">$ 0</div>
+              <div class="text-[10px] font-bold mt-0.5 is-hidden" id="repTabAvailableDelta"></div>
             </div>
             <div class="solid-elevated p-2.5 rounded-xl">
               <div style="color: var(--text-muted);">Gastos Fijos</div>
               <div class="font-bold text-sm mt-0.5" style="color:#FBBF24;" id="repTabFixedVal">$ 0</div>
+              <div class="text-[10px] font-bold mt-0.5 is-hidden" id="repTabFixedDelta"></div>
             </div>
             <div class="solid-elevated p-2.5 rounded-xl">
               <div style="color: var(--text-muted);">Gastos Diarios</div>
               <div class="font-bold text-sm mt-0.5" style="color:#FB7185;" id="repTabDailyVal">$ 0</div>
+              <div class="text-[10px] font-bold mt-0.5 is-hidden" id="repTabDailyDelta"></div>
             </div>
           </div>
 
@@ -524,9 +541,27 @@
 
           <!-- GRÁFICO 2: Gastos Diarios por Rubro -->
           <div class="solid-elevated p-3 rounded-2xl mb-3 text-xs">
-            <div class="font-bold mb-2">📈 Gastos Diarios por Rubro</div>
+            <div class="flex justify-between items-center mb-2">
+              <div class="font-bold">📈 Gastos Diarios por Rubro</div>
+              <span class="text-[10px]" style="color: var(--text-muted);">Tocá para ver detalle</span>
+            </div>
             <div id="repTabCategoryChartContainer" class="space-y-2"></div>
           </div>
+
+          <!-- EVOLUCIÓN MENSUAL PLEGABLE (Cerrada por defecto para mantener la vista limpia) -->
+          <div id="repTabEvolutionWrapper" class="solid-elevated rounded-2xl mb-3 text-xs overflow-hidden is-hidden">
+            <button type="button" onclick="toggleReportsEvolution()" class="w-full p-3 flex items-center justify-between font-bold cursor-pointer">
+              <span>📅 Evolución últimos meses</span>
+              <span id="repTabEvolutionChevron" class="text-[11px] font-bold" style="color:#10B981;">Ver ▾</span>
+            </button>
+            <div id="repTabEvolutionContent" class="px-3 pb-3 space-y-2.5 is-hidden"></div>
+          </div>
+
+          <!-- Switch opcional para incluir evolución en el PDF (destildado por defecto) -->
+          <label class="flex items-center gap-2 text-[11px] font-semibold mb-2.5 px-1 cursor-pointer" style="color: var(--text-muted);">
+            <input type="checkbox" id="pdfIncludeEvolutionCheck" class="rounded cursor-pointer" style="accent-color:#10B981;" />
+            <span>Incluir comparativa y evolución mensual en el PDF</span>
+          </label>
 
           <!-- Botón de Exportar Hoja PDF -->
           <button type="button" onclick="exportMonthlyPdfReport()"
@@ -616,13 +651,13 @@
           <div id="newIncomeIconPickerGrid" class="grid grid-cols-7 gap-1.5 mt-2 p-2 rounded-xl solid-elevated is-hidden"></div>
         </div>
 
-        <!-- 4. Reporte del Mes -->
+        <!-- 4. Reporte del Mes y Respaldo -->
         <div class="solid-card p-4 rounded-2xl">
           <div class="flex justify-between items-center mb-1">
-            <h3 class="text-sm font-bold">📄 Reporte Mensual</h3>
+            <h3 class="text-sm font-bold">📄 Reporte Mensual y Respaldo</h3>
           </div>
           <p class="text-xs mb-3" style="color: var(--text-muted);">
-            Generá el reporte completo del mes en Pesos con gráficos para copiarlo o bajarlo en PDF.
+            Generá el reporte completo del mes en Pesos con gráficos para copiarlo o bajarlo en PDF, o descargá una copia completa de tus datos en JSON.
           </p>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="openMonthlyReportModal()" class="py-2.5 px-3 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5" style="background:#10B981; color:#052E16;">
@@ -634,6 +669,10 @@
               <span>Descargar PDF</span>
             </button>
           </div>
+          <button type="button" onclick="downloadFullJsonBackup()" class="w-full mt-2 py-2 px-3 rounded-xl solid-elevated text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5" style="color: var(--text-main);">
+            <span>💾</span>
+            <span>Descargar Respaldo Completo (.json)</span>
+          </button>
           <div id="backupActionFeedback" class="text-[11px] font-bold mt-2 text-center is-hidden" style="color:#10B981;"></div>
         </div>
 
@@ -653,7 +692,7 @@
     <!-- Barra de Navegación Inferior Nativa (5 accesos con + Cargar central) -->
     <div id="bottomNavBar" class="bottom-nav-bar flex justify-around items-center px-1">
       <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex-1 h-full flex flex-col items-center justify-center gap-1 cursor-pointer py-1" style="color:#10B981; outline: none;">
-        <span class="text-2xl leading-none">📊</span>
+        <span class="text-2xl leading-none">🏠</span>
         <span class="text-[11px] font-bold">Inicio</span>
       </button>
       <button onclick="switchTab('bills')" id="nav-bills" class="flex-1 h-full flex flex-col items-center justify-center gap-1 cursor-pointer py-1" style="color: var(--text-muted); outline: none;">
@@ -794,6 +833,26 @@
               <input id="billPaidInput" type="text" placeholder="0"
                 class="w-full px-3 py-2 rounded-xl solid-input font-bold" />
             </div>
+          </div>
+
+          <!-- Atajo rápido para sumar un pago parcial sin hacer la cuenta mental -->
+          <div id="billQuickAddPaymentRow" class="p-2.5 rounded-xl solid-elevated is-hidden">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold" style="color: var(--text-muted);">➕ Sumar pago parcial a lo ya pagado</span>
+              <button type="button" onclick="fillFullBillPayment()" class="text-[11px] font-bold cursor-pointer" style="color:#10B981;">
+                ✔ Completar 100%
+              </button>
+            </div>
+            <div class="flex gap-1.5 items-center">
+              <input id="billAddPaymentInput" type="text" placeholder="Ej: 15000 o 5000+3000"
+                class="flex-1 px-2.5 py-1.5 rounded-xl solid-input text-xs font-bold" />
+              <button type="button" onclick="addPartialPaymentToBillInput()"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
+                style="background:#10B981; color:#052E16;">
+                + Sumar
+              </button>
+            </div>
+            <div id="billAddPaymentFeedback" class="text-[11px] font-bold mt-1 is-hidden" style="color:#10B981;"></div>
           </div>
 
           <div>
@@ -1000,7 +1059,7 @@
         </div>
 
         <div class="flex gap-2 mt-3">
-          <button type="button" onclick="deleteEditedTx()" class="px-3 py-2 rounded-xl font-bold text-xs cursor-pointer" style="background: rgba(244,63,94,0.2); color: #FB7185; border: 1px solid rgba(244,63,94,0.4);">
+          <button type="button" id="deleteTxBtn" onclick="deleteEditedTx()" class="px-3 py-2 rounded-xl font-bold text-xs cursor-pointer" style="background: rgba(244,63,94,0.2); color: #FB7185; border: 1px solid rgba(244,63,94,0.4);">
             🗑️ Eliminar
           </button>
           <button type="button" onclick="saveEditedTx()" class="flex-1 py-2 rounded-xl font-bold text-xs cursor-pointer" style="background:#10B981; color:#052E16;">
@@ -1278,6 +1337,8 @@
     let billFilter = 'all';
     let txSearchQuery = '';
     let txTypeFilter = 'all'; // 'all' | 'expense' | 'income'
+    let txCategoryFilter = null;
+    let isReportsEvolutionOpen = false;
     let nextPaydayDateStr = '2026-10-06';
     let paydaysByMonth = {
       "2026-08": "2026-08-06",
@@ -1555,8 +1616,48 @@
       renderAll();
     }
 
+    function clearTxCategoryFilter() {
+      txCategoryFilter = null;
+      renderAll();
+    }
+
+    function filterByCategoryFromChart(catId, switchToHome = false) {
+      if (!catId) return;
+      if (txCategoryFilter === catId && !switchToHome) {
+        txCategoryFilter = null;
+      } else {
+        txCategoryFilter = catId;
+        txTypeFilter = 'expense';
+        ['all', 'expense', 'income'].forEach(f => {
+          const btn = document.getElementById('tf-' + f);
+          if (!btn) return;
+          if (f === 'expense') {
+            btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-white whitespace-nowrap cursor-pointer shrink-0';
+            btn.style.background = '#0D7A5F';
+          } else {
+            btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold solid-elevated whitespace-nowrap cursor-pointer shrink-0';
+            btn.style.background = '';
+          }
+        });
+      }
+      if (switchToHome && currentTab !== 'dashboard') {
+        switchTab('dashboard');
+      } else {
+        renderAll();
+      }
+      const txTitle = document.getElementById('txSectionTitle');
+      if (txTitle && typeof txTitle.scrollIntoView === 'function') {
+        setTimeout(() => {
+          try { txTitle.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+        }, 80);
+      }
+    }
+
     function setTxTypeFilter(filter) {
       txTypeFilter = filter;
+      if (filter === 'all' || filter === 'income') {
+        txCategoryFilter = null;
+      }
       ['all', 'expense', 'income'].forEach(f => {
         const btn = document.getElementById('tf-' + f);
         if (f === filter) {
@@ -2029,12 +2130,18 @@
 
       // 3. Acceso rápido a Gastos Fijos
       document.getElementById('dashBillsTitle').innerText = `Gastos Fijos — ${monthLabel}`;
+      const pendingBillsCount = mBills.filter(b => !b.isPaid).length;
+      const todayDayNum = new Date().getDate();
+      const urgentBillsCount = (selectedMonth === currentActiveMonth)
+        ? mBills.filter(b => !b.isPaid && (b.dueDay || 10) <= todayDayNum).length
+        : 0;
+      const urgentSuffix = urgentBillsCount > 0 ? ` • 🔴 ${urgentBillsCount} vencido/hoy` : '';
       document.getElementById('dashBillsSubtitle').innerText =
         totalFixedPending > 0
-          ? `Falta pagar: ${formatMoney(totalFixedPending)} (${mBills.filter(b => !b.isPaid).length} pendientes)`
+          ? `Falta pagar: ${formatMoney(totalFixedPending)} (${pendingBillsCount} pendientes)${urgentSuffix}`
           : '¡Todos los gastos fijos del mes están al día!';
 
-      // 4. Barras por Rubro
+      // 4. Barras por Rubro (Tocables para filtrar movimientos al instante)
       document.getElementById('donutMonthLabel').innerText = monthLabel;
       const catTotals = {};
       mTx.filter(t => t.type === 'expense').forEach(t => {
@@ -2048,10 +2155,14 @@
         barsContainer.innerHTML = sortedCats.map(([catId, amt]) => {
           const cat = findCategory(catId);
           const pct = totalDaily > 0 ? Math.round((amt / totalDaily) * 100) : 0;
+          const isCatSelected = txCategoryFilter === catId;
           return `
-            <div>
+            <div onclick="filterByCategoryFromChart('${catId}', false)"
+              class="cursor-pointer rounded-xl p-1.5 -mx-1.5 transition-all"
+              style="${isCatSelected ? 'background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45);' : 'border: 1px solid transparent;'}"
+              title="Tocá para filtrar movimientos de ${escapeHtml(cat.name)}">
               <div class="flex justify-between text-xs font-bold mb-1">
-                <span>${cat.icon} ${cat.name}</span>
+                <span>${cat.icon} ${escapeHtml(cat.name)}</span>
                 <span>${formatMoney(amt)} (${pct}%)</span>
               </div>
               <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(0,0,0,0.25);">
@@ -2062,10 +2173,21 @@
         }).join('');
       }
 
-      // 5. SECCIÓN MOVIMIENTOS: Filtrada por búsqueda/tipo y AGRUPADA POR DÍA (Sin todo en menos)
+      // 5. SECCIÓN MOVIMIENTOS: Filtrada por búsqueda/tipo/categoría y AGRUPADA POR DÍA
       document.getElementById('txSectionTitle').innerText = `Movimientos (${monthLabel})`;
+      const catChipBox = document.getElementById('txCategoryFilterChipBox');
+      const catChipText = document.getElementById('txCategoryFilterChipText');
+      if (txCategoryFilter && catChipBox && catChipText) {
+        const activeCat = findCategory(txCategoryFilter);
+        catChipText.innerText = `Rubro: ${activeCat.icon} ${activeCat.name}`;
+        catChipBox.classList.remove('is-hidden');
+      } else if (catChipBox) {
+        catChipBox.classList.add('is-hidden');
+      }
+
       const filteredTx = mTx.filter(tx => {
         if (txTypeFilter !== 'all' && tx.type !== txTypeFilter) return false;
+        if (txCategoryFilter && tx.categoryId !== txCategoryFilter) return false;
         if (txSearchQuery.length > 0) {
           const cat = findCategory(tx.categoryId);
           const haystack = `${tx.note} ${cat.name} ${tx.dayLabel}`.toLowerCase();
@@ -2075,7 +2197,7 @@
       });
 
       const summaryBadge = document.getElementById('txSearchSummaryBadge');
-      if (txSearchQuery.length > 0 || txTypeFilter !== 'all') {
+      if (txSearchQuery.length > 0 || txTypeFilter !== 'all' || txCategoryFilter) {
         const sumFiltered = filteredTx.reduce((s, t) => s + t.amount, 0);
         summaryBadge.innerText = `${filteredTx.length} mov. • ${formatMoneyUnsigned(sumFiltered)}`;
       } else {
@@ -2186,9 +2308,30 @@
       function renderBillCardHtml(bill, idx, groupLen) {
         const cat = findCategory(bill.categoryId);
         const pending = Math.max(0, bill.amount - (bill.isPaid ? bill.amount : bill.paid));
-        const statusBadgeText = bill.isPaid
-          ? (bill.paidAtLabel ? `Pagado el ${escapeHtml(bill.paidAtLabel)}` : `Pagado • Día ${bill.dueDay}`)
-          : `Vence día ${bill.dueDay}`;
+        const dueDayVal = bill.dueDay || 10;
+        let statusBadgeText = '';
+        let statusBadgeStyle = '';
+        if (bill.isPaid) {
+          statusBadgeText = bill.paidAtLabel ? `Pagado el ${escapeHtml(bill.paidAtLabel)}` : `Pagado • Día ${dueDayVal}`;
+          statusBadgeStyle = 'background: rgba(16,185,129,0.16); color: #10B981;';
+        } else if (selectedMonth === currentActiveMonth) {
+          if (dueDayVal < todayDayNum) {
+            statusBadgeText = `🔴 Venció día ${dueDayVal}`;
+            statusBadgeStyle = 'background: rgba(244,63,94,0.2); color: #FB7185;';
+          } else if (dueDayVal === todayDayNum) {
+            statusBadgeText = `🟠 Vence hoy (día ${dueDayVal})`;
+            statusBadgeStyle = 'background: rgba(249,115,22,0.22); color: #FB923C;';
+          } else if (dueDayVal - todayDayNum <= 2) {
+            statusBadgeText = `⏰ Vence pronto • Día ${dueDayVal}`;
+            statusBadgeStyle = 'background: rgba(245,158,11,0.24); color: #FBBF24;';
+          } else {
+            statusBadgeText = `Vence día ${dueDayVal}`;
+            statusBadgeStyle = 'background: rgba(245,158,11,0.18); color: #FBBF24;';
+          }
+        } else {
+          statusBadgeText = `Vence día ${dueDayVal}`;
+          statusBadgeStyle = 'background: rgba(245,158,11,0.18); color: #FBBF24;';
+        }
         return `
           <div class="solid-card p-3 rounded-2xl bill-draggable-card transition-transform"
             data-bill-id="${bill.id}"
@@ -2208,7 +2351,7 @@
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-xs font-bold" style="${bill.isPaid ? 'text-decoration: line-through; opacity: 0.7;' : ''}">${cat.icon} ${escapeHtml(bill.title)}</span>
-                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold" style="${bill.isPaid ? 'background: rgba(16,185,129,0.16); color: #10B981;' : 'background: rgba(245,158,11,0.18); color: #FBBF24;'}">${statusBadgeText}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-md font-semibold" style="${statusBadgeStyle}">${statusBadgeText}</span>
                   </div>
                   ${bill.note ? `<div class="text-xs mt-1" style="color: var(--text-muted);">📝 ${escapeHtml(bill.note)}</div>` : ''}
                   ${(!bill.isPaid && bill.paid > 0) ? `<div class="text-xs font-bold mt-1" style="color:#10B981;">Pagado parcial: ${formatMoney(bill.paid)} • Falta: ${formatMoney(pending)}</div>` : ''}
@@ -2373,6 +2516,96 @@
     let editingSettingKind = null; // 'fixed' | 'expense' | 'income' | 'account'
     let editingSettingId = null;
 
+    function computeMonthMetricsRaw(mKey) {
+      const mTx = transactions.filter(t => t.monthKey === mKey);
+      const mBills = monthlyBills.filter(b => b.monthKey === mKey);
+      const income = mTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const daily = mTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const fixed = mBills.reduce((s, b) => s + b.amount, 0);
+      const available = income - fixed - daily;
+      const hasData = (mTx.length > 0 || mBills.length > 0);
+      return { monthKey: mKey, income, fixed, daily, available, hasData };
+    }
+
+    function formatComparisonDelta(curVal, prevVal, prevShortName, invertColor = false) {
+      if (!prevShortName || prevVal === 0 || (curVal === 0 && prevVal === 0)) return null;
+      const diffPct = Math.round(((curVal - prevVal) / Math.abs(prevVal)) * 100);
+      const sign = diffPct > 0 ? '+' : '';
+      let color = 'var(--text-muted)';
+      if (diffPct > 0) {
+        color = invertColor ? '#FB7185' : '#10B981';
+      } else if (diffPct < 0) {
+        color = invertColor ? '#10B981' : '#FB7185';
+      }
+      return { text: `${sign}${diffPct}% vs ${prevShortName}`, color };
+    }
+
+    function computeMonthComparisonAndEvolution(targetMonthKey) {
+      const idx = MONTH_ORDER.indexOf(targetMonthKey);
+      const cur = computeMonthMetricsRaw(targetMonthKey);
+      let prev = null;
+      let prevShortName = '';
+      if (idx > 0) {
+        const prevKey = MONTH_ORDER[idx - 1];
+        const candidate = computeMonthMetricsRaw(prevKey);
+        if (candidate.hasData) {
+          prev = candidate;
+          const baseName = MONTH_BASE_NAMES[prevKey] || prevKey;
+          prevShortName = baseName.split(' ')[0].slice(0, 3);
+        }
+      }
+
+      const deltas = prev ? {
+        income: formatComparisonDelta(cur.income, prev.income, prevShortName, false),
+        available: formatComparisonDelta(cur.available, prev.available, prevShortName, false),
+        fixed: formatComparisonDelta(cur.fixed, prev.fixed, prevShortName, true),
+        daily: formatComparisonDelta(cur.daily, prev.daily, prevShortName, true),
+        prevShortName
+      } : { income: null, available: null, fixed: null, daily: null, prevShortName: '' };
+
+      // Últimos hasta 6 meses con datos hasta el mes seleccionado (inclusive)
+      const eligibleMonths = MONTH_ORDER
+        .filter((k, i) => i <= (idx >= 0 ? idx : MONTH_ORDER.length - 1))
+        .map(k => {
+          const m = computeMonthMetricsRaw(k);
+          const parts = k.split('-');
+          const mIdx = (parseInt(parts[1], 10) || 1) - 1;
+          const shortLbl = `${MONTHS_SHORT_ES[mIdx] || parts[1]} ${String(parts[0] || '').slice(-2)}`;
+          return { ...m, shortLabel: shortLbl };
+        })
+        .filter(m => m.hasData)
+        .slice(-6);
+
+      return { cur, prev, deltas, evolutionMonths: eligibleMonths };
+    }
+
+    function toggleReportsEvolution() {
+      isReportsEvolutionOpen = !isReportsEvolutionOpen;
+      const content = document.getElementById('repTabEvolutionContent');
+      const chev = document.getElementById('repTabEvolutionChevron');
+      if (content) {
+        if (isReportsEvolutionOpen) {
+          content.classList.remove('is-hidden');
+        } else {
+          content.classList.add('is-hidden');
+        }
+      }
+      if (chev) chev.innerText = isReportsEvolutionOpen ? 'Ocultar ▴' : 'Ver ▾';
+    }
+
+    function applyDeltaBadge(elId, deltaObj) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (deltaObj && deltaObj.text) {
+        el.innerText = deltaObj.text;
+        el.style.color = deltaObj.color;
+        el.classList.remove('is-hidden');
+      } else {
+        el.innerText = '';
+        el.classList.add('is-hidden');
+      }
+    }
+
     function renderReportsTab() {
       const rep = buildMonthlyReportData();
       const monthBadge = document.getElementById('reportsTabMonthBadge');
@@ -2392,6 +2625,71 @@
 
       const dayVal = document.getElementById('repTabDailyVal');
       if (dayVal) dayVal.innerText = formatMoney(rep.totalDaily);
+
+      // Comparativa sutil vs mes anterior + bloque plegable de Evolución últimos meses
+      const cmp = computeMonthComparisonAndEvolution(selectedMonth);
+      applyDeltaBadge('repTabIncomeDelta', cmp.deltas.income);
+      applyDeltaBadge('repTabAvailableDelta', cmp.deltas.available);
+      applyDeltaBadge('repTabFixedDelta', cmp.deltas.fixed);
+      applyDeltaBadge('repTabDailyDelta', cmp.deltas.daily);
+
+      const evoWrapper = document.getElementById('repTabEvolutionWrapper');
+      const evoContent = document.getElementById('repTabEvolutionContent');
+      const evoChev = document.getElementById('repTabEvolutionChevron');
+      if (evoWrapper && evoContent) {
+        if (cmp.evolutionMonths.length >= 2) {
+          evoWrapper.classList.remove('is-hidden');
+          const maxScale = Math.max(
+            ...cmp.evolutionMonths.map(m => Math.max(m.income, m.fixed + m.daily)),
+            1
+          );
+          evoContent.innerHTML = cmp.evolutionMonths.map(m => {
+            const incW = Math.min(100, Math.round((m.income / maxScale) * 100));
+            const fixW = Math.min(100, Math.round((m.fixed / maxScale) * 100));
+            const dayW = Math.min(100 - fixW, Math.round((m.daily / maxScale) * 100));
+            const isSel = m.monthKey === selectedMonth;
+            return `
+              <div class="p-2 rounded-xl" style="${isSel ? 'background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35);' : 'background: rgba(0,0,0,0.14);'}">
+                <div class="flex justify-between items-center text-[11px] font-bold mb-1">
+                  <span>${m.shortLabel}${isSel ? ' • Actual' : ''}</span>
+                  <span style="color: ${m.available >= 0 ? '#10B981' : '#FB7185'};">Libre: ${formatMoney(m.available)}</span>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center gap-1.5 text-[10px]">
+                    <span class="w-12 shrink-0" style="color: var(--text-muted);">Ingresos</span>
+                    <div class="flex-1 h-2 rounded-full overflow-hidden" style="background: rgba(0,0,0,0.25);">
+                      <div class="h-full rounded-full" style="width:${incW}%; background:#10B981;"></div>
+                    </div>
+                    <span class="w-20 text-right font-bold shrink-0">${formatMoney(m.income)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[10px]">
+                    <span class="w-12 shrink-0" style="color: var(--text-muted);">Gastos</span>
+                    <div class="flex-1 h-2 rounded-full overflow-hidden flex" style="background: rgba(0,0,0,0.25);">
+                      <div class="h-full" style="width:${fixW}%; background:#F59E0B;" title="Fijos"></div>
+                      <div class="h-full" style="width:${dayW}%; background:#E11D48;" title="Diarios"></div>
+                    </div>
+                    <span class="w-20 text-right font-bold shrink-0">${formatMoney(m.fixed + m.daily)}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('') + `
+            <div class="flex justify-center gap-3 text-[10px] pt-1 font-semibold" style="color: var(--text-muted);">
+              <span><span style="color:#10B981;">■</span> Ingresos</span>
+              <span><span style="color:#F59E0B;">■</span> Fijos</span>
+              <span><span style="color:#E11D48;">■</span> Diarios</span>
+            </div>
+          `;
+          if (isReportsEvolutionOpen) {
+            evoContent.classList.remove('is-hidden');
+          } else {
+            evoContent.classList.add('is-hidden');
+          }
+          if (evoChev) evoChev.innerText = isReportsEvolutionOpen ? 'Ocultar ▴' : 'Ver ▾';
+        } else {
+          evoWrapper.classList.add('is-hidden');
+        }
+      }
 
       // Gráfico 1: Barras de distribución del ingreso
       const barFixed = document.getElementById('repTabBarFixed');
@@ -2426,7 +2724,7 @@
             <div class="flex justify-between items-center text-[11px]">
               <span class="flex items-center gap-1.5">
                 <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${item.color};"></span>
-                <span class="font-semibold">${item.cat.icon || '📌'} ${item.cat.name}</span>
+                <span class="font-semibold">${item.cat.icon || '📌'} ${escapeHtml(item.cat.name)}</span>
               </span>
               <span class="font-bold">${formatMoney(item.amount)} <span style="color:var(--text-muted);">(${item.pct}%)</span></span>
             </div>
@@ -2434,16 +2732,16 @@
         }
       }
 
-      // Gráfico 2: Gastos Diarios por Rubro
+      // Gráfico 2: Gastos Diarios por Rubro (Tocables para saltar directo al detalle en Inicio)
       const catChart = document.getElementById('repTabCategoryChartContainer');
       if (catChart) {
         if (!rep.categoryBreakdown || rep.categoryBreakdown.length === 0) {
           catChart.innerHTML = `<div class="text-xs py-1" style="color:var(--text-muted);">Aún no hay gastos diarios en este mes.</div>`;
         } else {
           catChart.innerHTML = rep.categoryBreakdown.map(item => `
-            <div>
+            <div onclick="filterByCategoryFromChart('${item.cat.id}', true)" class="cursor-pointer rounded-xl p-1 -mx-1" title="Tocá para ver los movimientos de ${escapeHtml(item.cat.name)}">
               <div class="flex justify-between text-xs font-bold mb-1">
-                <span class="flex items-center gap-1">${item.cat.icon} ${item.cat.name}</span>
+                <span class="flex items-center gap-1">${item.cat.icon} ${escapeHtml(item.cat.name)}</span>
                 <span>${formatMoney(item.amount)} <span style="color:var(--text-muted); font-size:11px;">(${item.pct}%)</span></span>
               </div>
               <div class="w-full h-2 rounded-full overflow-hidden" style="background: rgba(0,0,0,0.25);">
@@ -2463,7 +2761,7 @@
             <span class="font-bold">${c.icon} ${escapeHtml(c.name)}</span>
             <div class="flex items-center gap-3">
               <button onclick="openEditItemModal('fixed', '${c.id}')" class="text-xs font-bold cursor-pointer" style="color:#10B981;">Editar</button>
-              <button onclick="removeCategory('fixed', '${c.id}')" class="text-xs font-bold cursor-pointer" style="color:#FB7185;">Eliminar</button>
+              <button onclick="removeCategory('fixed', '${c.id}', this)" class="text-xs font-bold cursor-pointer" style="color:#FB7185;">Eliminar</button>
             </div>
           </div>
         `).join('');
@@ -2474,7 +2772,7 @@
           <span class="font-bold">${c.icon} ${escapeHtml(c.name)}</span>
           <div class="flex items-center gap-3">
             <button onclick="openEditItemModal('income', '${c.id}')" class="text-xs font-bold cursor-pointer" style="color:#10B981;">Editar</button>
-            <button onclick="removeCategory('income', '${c.id}')" class="text-xs font-bold cursor-pointer" style="color:#FB7185;">Eliminar</button>
+            <button onclick="removeCategory('income', '${c.id}', this)" class="text-xs font-bold cursor-pointer" style="color:#FB7185;">Eliminar</button>
           </div>
         </div>
       `).join('');
@@ -2484,7 +2782,7 @@
           <span class="font-bold">${c.icon} ${escapeHtml(c.name)}</span>
           <div class="flex items-center gap-3">
             <button onclick="openEditItemModal('expense', '${c.id}')" class="text-xs font-bold cursor-pointer" style="color:#10B981;">Editar</button>
-            <button onclick="removeCategory('expense', '${c.id}')" class="text-xs font-bold cursor-pointer" style="color:#FB7185;">Eliminar</button>
+            <button onclick="removeCategory('expense', '${c.id}', this)" class="text-xs font-bold cursor-pointer" style="color:#FB7185;">Eliminar</button>
           </div>
         </div>
       `).join('');
@@ -2726,29 +3024,68 @@
       renderAll();
     }
 
-    function removeCategory(kind, id) {
-      let removed = false;
-      if (kind === 'income' && INCOME_CATEGORIES.length > 1) {
-        INCOME_CATEGORIES = INCOME_CATEGORIES.filter(c => c.id !== id);
-        removed = true;
-      } else if (kind === 'fixed' && FIXED_BILL_CATEGORIES.length > 1) {
-        FIXED_BILL_CATEGORIES = FIXED_BILL_CATEGORIES.filter(c => c.id !== id);
-        removed = true;
-      } else if (kind === 'expense' && EXPENSE_CATEGORIES.length > 1) {
-        EXPENSE_CATEGORIES = EXPENSE_CATEGORIES.filter(c => c.id !== id);
-        removed = true;
-      }
-      if (removed) {
-        if (supabaseUrl && supabaseAnonKey && isOnline) {
-          fetch(`${supabaseUrl}/rest/v1/categorias?id=eq.${encodeURIComponent(id)}`, {
-            method: 'DELETE',
-            headers: supabaseHeaders()
-          }).catch(() => {});
+    // Protección anti-borrado accidental (Confirmación en 2 toques con auto-cancelación en 4s)
+    const pendingDeleteConfirmations = {};
+
+    function resetDeleteConfirmButton(key, btnEl, defaultText) {
+      const prev = pendingDeleteConfirmations[key];
+      if (prev && prev.timer) clearTimeout(prev.timer);
+      delete pendingDeleteConfirmations[key];
+      if (btnEl) {
+        btnEl.innerText = defaultText;
+        if (btnEl.style) {
+          btnEl.style.background = btnEl.id ? 'rgba(244,63,94,0.2)' : '';
+          btnEl.style.color = '#FB7185';
         }
-        saveStateToLocalStorage();
-        renderAll();
-        pushAllToSupabaseCloud();
       }
+    }
+
+    function armOrConfirmDelete(key, btnEl, defaultText, onConfirmed) {
+      if (pendingDeleteConfirmations[key]) {
+        resetDeleteConfirmButton(key, btnEl, defaultText);
+        onConfirmed();
+        return;
+      }
+      if (btnEl) {
+        btnEl.innerText = '⚠️ ¿Confirmar?';
+        if (btnEl.style) {
+          if (btnEl.id) btnEl.style.background = 'rgba(225,29,72,0.85)';
+          btnEl.style.color = btnEl.id ? '#FFFFFF' : '#F43F5E';
+        }
+      }
+      try { navigator.vibrate?.(15); } catch (_) {}
+      pendingDeleteConfirmations[key] = {
+        timer: setTimeout(() => {
+          resetDeleteConfirmButton(key, btnEl, defaultText);
+        }, 4000)
+      };
+    }
+
+    function removeCategory(kind, id, btnEl = null) {
+      armOrConfirmDelete(`cat_${kind}_${id}`, btnEl, 'Eliminar', () => {
+        let removed = false;
+        if (kind === 'income' && INCOME_CATEGORIES.length > 1) {
+          INCOME_CATEGORIES = INCOME_CATEGORIES.filter(c => c.id !== id);
+          removed = true;
+        } else if (kind === 'fixed' && FIXED_BILL_CATEGORIES.length > 1) {
+          FIXED_BILL_CATEGORIES = FIXED_BILL_CATEGORIES.filter(c => c.id !== id);
+          removed = true;
+        } else if (kind === 'expense' && EXPENSE_CATEGORIES.length > 1) {
+          EXPENSE_CATEGORIES = EXPENSE_CATEGORIES.filter(c => c.id !== id);
+          removed = true;
+        }
+        if (removed) {
+          if (supabaseUrl && supabaseAnonKey && isOnline) {
+            fetch(`${supabaseUrl}/rest/v1/categorias?id=eq.${encodeURIComponent(id)}`, {
+              method: 'DELETE',
+              headers: supabaseHeaders()
+            }).catch(() => {});
+          }
+          saveStateToLocalStorage();
+          renderAll();
+          pushAllToSupabaseCloud();
+        }
+      });
     }
 
     function setBillFilter(filter) {
@@ -3171,10 +3508,16 @@
       clearValidationErrors(document.getElementById('editBillModal'));
       editingBillId = billId;
       const deleteBtn = document.getElementById('deleteBillBtn');
+      resetDeleteConfirmButton('delete_bill_modal', deleteBtn, '🗑️ Eliminar');
       const inlineBox = document.getElementById('inlineFixedCatBox');
       if (inlineBox) inlineBox.classList.add('is-hidden');
       const inlineInput = document.getElementById('inlineFixedCatInput');
       if (inlineInput) inlineInput.value = '';
+      const addPayRow = document.getElementById('billQuickAddPaymentRow');
+      const addPayInput = document.getElementById('billAddPaymentInput');
+      const addPayFb = document.getElementById('billAddPaymentFeedback');
+      if (addPayInput) addPayInput.value = '';
+      if (addPayFb) addPayFb.classList.add('is-hidden');
 
       if (billId) {
         const bill = monthlyBills.find(b => b.id === billId);
@@ -3187,6 +3530,7 @@
         document.getElementById('billNoteInput').value = bill.note || '';
         editingBillCategoryId = bill.categoryId;
         deleteBtn.classList.remove('is-hidden');
+        if (addPayRow) addPayRow.classList.remove('is-hidden');
       } else {
         document.getElementById('editBillModalTitle').innerText = 'Nuevo Gasto Fijo (' + MONTH_LABELS[selectedMonth] + ')';
         document.getElementById('billTitleInput').value = '';
@@ -3196,13 +3540,52 @@
         document.getElementById('billNoteInput').value = '';
         editingBillCategoryId = FIXED_BILL_CATEGORIES[0].id;
         deleteBtn.classList.add('is-hidden');
+        if (addPayRow) addPayRow.classList.add('is-hidden');
       }
 
       renderBillCategoryPills();
       document.getElementById('editBillModal').classList.remove('is-hidden');
     }
 
+    function addPartialPaymentToBillInput() {
+      const addInput = document.getElementById('billAddPaymentInput');
+      const paidInput = document.getElementById('billPaidInput');
+      const fb = document.getElementById('billAddPaymentFeedback');
+      if (!addInput || !paidInput) return;
+      const rawExtra = addInput.value.replace(/\./g, '').trim();
+      const extraVal = evaluateQuickExpression(rawExtra);
+      if (extraVal <= 0) {
+        highlightRequiredInput(addInput, 'Ingresá un monto a sumar');
+        return;
+      }
+      const currentPaid = evaluateQuickExpression(paidInput.value.replace(/\./g, '').trim());
+      const newTotalPaid = currentPaid + extraVal;
+      paidInput.value = newTotalPaid;
+      addInput.value = '';
+      if (fb) {
+        fb.innerText = `✔ Sumado +$ ${extraVal.toLocaleString('es-AR')} → Total pagado: $ ${newTotalPaid.toLocaleString('es-AR')}`;
+        fb.classList.remove('is-hidden');
+      }
+      try { navigator.vibrate?.(12); } catch (_) {}
+    }
+
+    function fillFullBillPayment() {
+      const amtInput = document.getElementById('billAmountInput');
+      const paidInput = document.getElementById('billPaidInput');
+      const fb = document.getElementById('billAddPaymentFeedback');
+      if (!amtInput || !paidInput) return;
+      const totalAmt = evaluateQuickExpression(amtInput.value.replace(/\./g, '').trim());
+      if (totalAmt > 0) {
+        paidInput.value = totalAmt;
+        if (fb) {
+          fb.innerText = `✔ Completado al 100% ($ ${totalAmt.toLocaleString('es-AR')})`;
+          fb.classList.remove('is-hidden');
+        }
+      }
+    }
+
     function closeEditBillModal() {
+      resetDeleteConfirmButton('delete_bill_modal', document.getElementById('deleteBillBtn'), '🗑️ Eliminar');
       clearValidationErrors(document.getElementById('editBillModal'));
       document.getElementById('editBillModal').classList.add('is-hidden');
     }
@@ -3331,25 +3714,28 @@
 
     function deleteCurrentBill() {
       if (!editingBillId) return;
-      const billIdToDelete = editingBillId;
-      const bill = monthlyBills.find(b => b.id === billIdToDelete);
-      monthlyBills = monthlyBills.filter(b => b.id !== billIdToDelete);
-      deletedBillIds.add(billIdToDelete);
-      try { localStorage.setItem('realito_deleted_bills_v1', JSON.stringify([...deletedBillIds])); } catch (_) {}
-      if (bill) {
-        enqueueOutbox('monthly_bills', 'DELETE', `Eliminado: ${bill.title}`);
-      }
-      // Borrado físico directo en Supabase si hay conexión
-      if (supabaseUrl && supabaseAnonKey && isOnline) {
-        fetch(`${supabaseUrl}/rest/v1/gastos_fijos?id=eq.${encodeURIComponent(billIdToDelete)}`, {
-          method: 'DELETE',
-          headers: supabaseHeaders()
-        }).catch(() => {});
-      }
-      closeEditBillModal();
-      saveStateToLocalStorage();
-      renderAll();
-      pushAllToSupabaseCloud();
+      const deleteBtn = document.getElementById('deleteBillBtn');
+      armOrConfirmDelete('delete_bill_modal', deleteBtn, '🗑️ Eliminar', () => {
+        const billIdToDelete = editingBillId;
+        const bill = monthlyBills.find(b => b.id === billIdToDelete);
+        monthlyBills = monthlyBills.filter(b => b.id !== billIdToDelete);
+        deletedBillIds.add(billIdToDelete);
+        try { localStorage.setItem('realito_deleted_bills_v1', JSON.stringify([...deletedBillIds])); } catch (_) {}
+        if (bill) {
+          enqueueOutbox('monthly_bills', 'DELETE', `Eliminado: ${bill.title}`);
+        }
+        // Borrado físico directo en Supabase si hay conexión
+        if (supabaseUrl && supabaseAnonKey && isOnline) {
+          fetch(`${supabaseUrl}/rest/v1/gastos_fijos?id=eq.${encodeURIComponent(billIdToDelete)}`, {
+            method: 'DELETE',
+            headers: supabaseHeaders()
+          }).catch(() => {});
+        }
+        closeEditBillModal();
+        saveStateToLocalStorage();
+        renderAll();
+        pushAllToSupabaseCloud();
+      });
     }
 
     // ============================================================================
@@ -3362,6 +3748,7 @@
     function openEditTxModal(txId) {
       const tx = transactions.find(t => t.id === txId);
       if (!tx) return;
+      resetDeleteConfirmButton('delete_tx_modal', document.getElementById('deleteTxBtn'), '🗑️ Eliminar');
       clearValidationErrors(document.getElementById('editTxModal'));
       editingTxId = tx.id;
       editingTxCategoryId = tx.categoryId;
@@ -3386,6 +3773,7 @@
     }
 
     function closeEditTxModal() {
+      resetDeleteConfirmButton('delete_tx_modal', document.getElementById('deleteTxBtn'), '🗑️ Eliminar');
       clearValidationErrors(document.getElementById('editTxModal'));
       document.getElementById('editTxModal').classList.add('is-hidden');
     }
@@ -3479,25 +3867,28 @@
 
     function deleteEditedTx() {
       if (!editingTxId) return;
-      const txIdToDelete = editingTxId;
-      const tx = transactions.find(t => t.id === txIdToDelete);
-      if (!tx) return;
+      const deleteBtn = document.getElementById('deleteTxBtn');
+      armOrConfirmDelete('delete_tx_modal', deleteBtn, '🗑️ Eliminar', () => {
+        const txIdToDelete = editingTxId;
+        const tx = transactions.find(t => t.id === txIdToDelete);
+        if (!tx) return;
 
-      transactions = transactions.filter(t => t.id !== txIdToDelete);
-      deletedTxIds.add(txIdToDelete);
-      try { localStorage.setItem('realito_deleted_tx_v1', JSON.stringify([...deletedTxIds])); } catch (_) {}
-      enqueueOutbox('transactions', 'DELETE', `Eliminado: ${tx.note}`);
-      // Borrado físico directo en Supabase si hay conexión
-      if (supabaseUrl && supabaseAnonKey && isOnline) {
-        fetch(`${supabaseUrl}/rest/v1/movimientos?id=eq.${encodeURIComponent(txIdToDelete)}`, {
-          method: 'DELETE',
-          headers: supabaseHeaders()
-        }).catch(() => {});
-      }
-      closeEditTxModal();
-      saveStateToLocalStorage();
-      renderAll();
-      pushAllToSupabaseCloud();
+        transactions = transactions.filter(t => t.id !== txIdToDelete);
+        deletedTxIds.add(txIdToDelete);
+        try { localStorage.setItem('realito_deleted_tx_v1', JSON.stringify([...deletedTxIds])); } catch (_) {}
+        enqueueOutbox('transactions', 'DELETE', `Eliminado: ${tx.note}`);
+        // Borrado físico directo en Supabase si hay conexión
+        if (supabaseUrl && supabaseAnonKey && isOnline) {
+          fetch(`${supabaseUrl}/rest/v1/movimientos?id=eq.${encodeURIComponent(txIdToDelete)}`, {
+            method: 'DELETE',
+            headers: supabaseHeaders()
+          }).catch(() => {});
+        }
+        closeEditTxModal();
+        saveStateToLocalStorage();
+        renderAll();
+        pushAllToSupabaseCloud();
+      });
     }
 
     // ============================================================================
@@ -4241,8 +4632,81 @@
       }
     }
 
+    function downloadFullJsonBackup() {
+      try {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const filename = `Respaldo_Realito_${yyyy}-${mm}-${dd}.json`;
+        const backupObj = {
+          app: 'Realito',
+          exportedAt: now.toISOString(),
+          FIXED_BILL_CATEGORIES,
+          EXPENSE_CATEGORIES,
+          INCOME_CATEGORIES,
+          monthlyBills,
+          transactions,
+          OFICIAL_SELL_RATE,
+          nextPaydayDateStr,
+          paydaysByMonth,
+          dolarFechaActualizacion,
+          transferredPositiveMonths
+        };
+        const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showBackupFeedback(`✔ Respaldo ${filename} descargado (${monthlyBills.length} fijos y ${transactions.length} mov.)`);
+      } catch (err) {
+        showBackupFeedback('⚠️ No se pudo descargar el respaldo JSON.');
+      }
+    }
+
     function exportMonthlyPdfReport() {
       const rep = buildMonthlyReportData();
+      const includeEvoEl = document.getElementById('pdfIncludeEvolutionCheck');
+      const includeEvo = Boolean(includeEvoEl && includeEvoEl.checked);
+      const cmp = includeEvo ? computeMonthComparisonAndEvolution(selectedMonth) : null;
+
+      const pdfDeltaHtml = (deltaObj) => (includeEvo && deltaObj && deltaObj.text)
+        ? `<div style="font-size:9px; font-weight:700; color:${deltaObj.color === '#10B981' ? '#0D7A5F' : '#E11D48'}; margin-top:2px;">${escapeHtml(deltaObj.text)}</div>`
+        : '';
+
+      const pdfEvolutionSectionHtml = (includeEvo && cmp && cmp.evolutionMonths.length >= 2)
+        ? `
+          <div style="border:1px solid #CBD5E1; border-radius:10px; padding:10px; margin-bottom:12px;">
+            <div style="font-weight:800; font-size:12px; margin-bottom:6px; color:#0F172A;">📅 Evolución de Últimos Meses</div>
+            <table style="width:100%; border-collapse:collapse;">
+              <thead>
+                <tr style="background:#F1F5F9; border-bottom:1.5px solid #CBD5E1; font-size:10px; text-align:left;">
+                  <th style="padding:4px 6px;">Mes</th>
+                  <th style="padding:4px 6px; text-align:right;">Ingresos</th>
+                  <th style="padding:4px 6px; text-align:right;">Fijos</th>
+                  <th style="padding:4px 6px; text-align:right;">Diarios</th>
+                  <th style="padding:4px 6px; text-align:right;">Libre</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${cmp.evolutionMonths.map(m => `
+                  <tr style="${m.monthKey === selectedMonth ? 'background:#ECFDF5; font-weight:700;' : ''}">
+                    <td style="padding:4px 6px; border-bottom:1px solid #E2E8F0; font-size:10px;">${escapeHtml(m.shortLabel)}</td>
+                    <td style="padding:4px 6px; border-bottom:1px solid #E2E8F0; font-size:10px; text-align:right; color:#0D7A5F;">$ ${m.income.toLocaleString('es-AR')}</td>
+                    <td style="padding:4px 6px; border-bottom:1px solid #E2E8F0; font-size:10px; text-align:right; color:#D97706;">$ ${m.fixed.toLocaleString('es-AR')}</td>
+                    <td style="padding:4px 6px; border-bottom:1px solid #E2E8F0; font-size:10px; text-align:right; color:#E11D48;">$ ${m.daily.toLocaleString('es-AR')}</td>
+                    <td style="padding:4px 6px; border-bottom:1px solid #E2E8F0; font-size:10px; text-align:right; color:${m.available >= 0 ? '#0D7A5F' : '#E11D48'};">${formatArsOnly(m.available)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `
+        : '';
 
       const fixedSegmentsHtml = (rep.fixedBreakdown || []).map(item => `
         <div style="width:${item.pct}%; background:${item.color};"></div>
@@ -4314,20 +4778,26 @@
             <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:8px 10px;">
               <div style="font-size:10px; color:#475569; text-transform:uppercase; font-weight:700;">Ingresos del Mes</div>
               <div style="font-size:14px; font-weight:800; color:#0D7A5F; margin-top:2px;">$ ${rep.totalIncome.toLocaleString('es-AR')}</div>
+              ${cmp ? pdfDeltaHtml(cmp.deltas.income) : ''}
             </div>
             <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:8px 10px;">
               <div style="font-size:10px; color:#475569; text-transform:uppercase; font-weight:700;">Saldo Disponible</div>
               <div style="font-size:14px; font-weight:800; color:${rep.available >= 0 ? '#0D7A5F' : '#E11D48'}; margin-top:2px;">${formatArsOnly(rep.available)}</div>
+              ${cmp ? pdfDeltaHtml(cmp.deltas.available) : ''}
             </div>
             <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:8px 10px;">
               <div style="font-size:10px; color:#475569; text-transform:uppercase; font-weight:700;">Gastos Fijos</div>
               <div style="font-size:14px; font-weight:800; color:#D97706; margin-top:2px;">$ ${rep.totalFixed.toLocaleString('es-AR')}</div>
+              ${cmp ? pdfDeltaHtml(cmp.deltas.fixed) : ''}
             </div>
             <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:8px 10px;">
               <div style="font-size:10px; color:#475569; text-transform:uppercase; font-weight:700;">Gastos Diarios</div>
               <div style="font-size:14px; font-weight:800; color:#E11D48; margin-top:2px;">$ ${rep.totalDaily.toLocaleString('es-AR')}</div>
+              ${cmp ? pdfDeltaHtml(cmp.deltas.daily) : ''}
             </div>
           </div>
+
+          ${pdfEvolutionSectionHtml}
 
           <div style="border:1px solid #CBD5E1; border-radius:10px; padding:10px; margin-bottom:12px;">
             <div style="font-weight:800; font-size:12px; margin-bottom:6px; color:#0F172A;">📊 Gráfico 1: Distribución de tus Ingresos</div>
@@ -4443,7 +4913,18 @@
       pullFromSupabaseCloud(false);
     }
 
-    // Detección automática de conectividad Offline / Online en el teléfono
+    // Detección automática de conectividad Offline / Online + Auto-sync al volver de segundo plano
+    let lastAutoPullTimestamp = Date.now();
+
+    function triggerBackgroundAutoSync() {
+      if (!isOnline || !supabaseUrl || !supabaseAnonKey) return;
+      if (cloudSyncTimer) return;
+      const nowMs = Date.now();
+      if (nowMs - lastAutoPullTimestamp < 10000) return;
+      lastAutoPullTimestamp = nowMs;
+      pullFromSupabaseCloud(false);
+    }
+
     function setupConnectivityListeners() {
       isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
       updateSyncBadge();
@@ -4462,13 +4943,24 @@
         updateSyncBadge();
         showSupabaseFeedback('☁️ Modo Offline: tus datos quedan guardados seguros en el teléfono', false);
       });
+
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            triggerBackgroundAutoSync();
+          }
+        });
+      }
+      window.addEventListener('focus', () => {
+        triggerBackgroundAutoSync();
+      });
     }
     setupConnectivityListeners();
 
     // Registro de Service Worker para soporte Offline 100% y Auto-actualización Silenciosa
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=18').then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=19').then((reg) => {
           reg.update().catch(() => {});
           setInterval(() => {
             reg.update().catch(() => {});
