@@ -1,5 +1,5 @@
 // Service Worker para Realito PWA — Soporte Offline 100% y Auto-actualización Silenciosa
-const CACHE_NAME = 'realito-cache-v19';
+const CACHE_NAME = 'realito-cache-v20';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
   // Supabase y APIs externas pasan directo a la red (con su propio fallback offline en la app)
-  if (url.includes('supabase.co') || url.includes('dolarapi.com') || url.includes('api.github.com')) {
+  if (url.includes('supabase.co') || url.includes('dolarapi.com') || url.includes('bluelytics.com.ar') || url.includes('api.github.com')) {
     return;
   }
 

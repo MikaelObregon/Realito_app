@@ -285,14 +285,15 @@
       <!-- ================= PESTAÑA 1: INICIO (DASHBOARD) ================= -->
       <div id="tab-dashboard" class="space-y-3 pt-1">
 
-        <!-- Cinta Dólar Oficial limpia (Banco Nación — Precio de Venta) -->
+        <!-- Cinta Dólar + Acceso directo a Cotizaciones y Calculadora US$ ⇄ ARS -->
         <button type="button" onclick="openDolarRateModal()" class="w-full solid-card px-3.5 py-2 rounded-2xl flex items-center justify-between text-xs cursor-pointer">
-          <div class="flex items-center gap-1.5">
-            <span class="font-bold">💵 Dólar Oficial (Venta)</span>
-            <span id="dolarSourceBadge" class="text-[10px] px-1.5 py-0.5 rounded font-semibold" style="background: rgba(16,185,129,0.16); color:#10B981;">Banco Nación</span>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-bold truncate" id="topDolarTitleText">💵 Dólar Oficial (Venta)</span>
+            <span id="dolarSourceBadge" class="text-[10px] px-1.5 py-0.5 rounded font-semibold shrink-0" style="background: rgba(16,185,129,0.16); color:#10B981;">Banco Nación</span>
           </div>
-          <div class="flex items-center">
-            <strong class="font-bold text-sm" style="color:#10B981;" id="topDolarRateText">$ 1.015 ARS</strong>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <strong class="font-bold text-sm" style="color:#10B981;" id="topDolarRateText">$ 1.570 ARS</strong>
+            <span class="text-xs px-1.5 py-0.5 rounded-lg solid-elevated" title="Abrir calculadora y cotizaciones">🧮</span>
           </div>
         </button>
 
@@ -958,52 +959,108 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MODAL 4: COTIZACIÓN DÓLAR OFICIAL (BANCO NACIÓN — PRECIO DE VENTA)        -->
+    <!-- MODAL 4: CENTRO DE DÓLAR (5 COTIZACIONES EN VIVO + CALCULADORA US$ ⇄ ARS) -->
     <!-- ========================================================================= -->
     <div id="dolarRateModal" class="modal-backdrop is-hidden">
       <div class="modal-sheet no-scrollbar">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="text-sm font-bold">💵 Dólar Oficial — Precio de Venta</h3>
-          <button onclick="closeDolarRateModal()" class="w-8 h-8 rounded-full solid-card flex items-center justify-center font-bold text-xs cursor-pointer">✕</button>
+          <div>
+            <h3 class="text-sm font-bold">💵 Dólar & Calculadora</h3>
+            <div class="text-[10px] mt-0.5" style="color: var(--text-muted);" id="dolarFechaActualizacionLabel">Última actualización: --/--/----</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="dolarRefreshBtn" onclick="fetchLiveDolarOficial(false)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer flex items-center gap-1 shadow-sm" style="background:#0D7A5F;">
+              <span>🔄</span>
+              <span>Actualizar</span>
+            </button>
+            <button onclick="closeDolarRateModal()" class="w-8 h-8 rounded-full solid-card flex items-center justify-center font-bold text-xs cursor-pointer">✕</button>
+          </div>
         </div>
 
         <div class="space-y-3 text-xs">
-          <div class="solid-elevated p-3 rounded-2xl">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold" style="color:#10B981;">🏛️ Banco de la Nación Argentina</span>
-              <span id="dolarModalStatusBadge" class="px-2 py-0.5 rounded text-[10px] font-bold" style="background: rgba(16,185,129,0.2); color:#10B981;">Cotización Venta</span>
-            </div>
-            <p class="text-[11px] mb-2.5" style="color: var(--text-muted);">
-              Cotización oficial minorista de referencia para la <b>venta</b> tomada del Banco Nación.
-            </p>
-            <div class="flex justify-between items-center gap-2">
-              <div class="flex flex-col">
-                <span class="text-xs font-bold" style="color:#10B981;" id="dolarLastSyncLabel">Referencia: Banco Nación (Venta)</span>
-                <span class="text-[10px] mt-0.5" style="color: var(--text-muted);" id="dolarFechaActualizacionLabel">Última actualización: --/--/----</span>
+          <!-- BLOQUE 1: CALCULADORA CONVERSORA EN VIVO (US$ ⇄ ARS) -->
+          <div class="solid-elevated p-3 rounded-2xl space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-bold text-xs">🧮 Calculadora US$ ⇄ ARS</span>
+                <div class="text-[10px] font-semibold truncate" style="color:#10B981;" id="dolarCalcActiveRateLabel">
+                  Oficial • Venta $ 1.570
+                </div>
               </div>
-              <button type="button" onclick="fetchLiveDolarOficial()" class="px-3 py-2 rounded-xl text-xs font-bold text-white cursor-pointer shrink-0 shadow-sm flex items-center gap-1.5" style="background:#0D7A5F;">
-                <span>🔄</span>
-                <span>Actualizar Tasa</span>
+              <div class="flex items-center gap-1 p-0.5 rounded-lg solid-card shrink-0">
+                <button type="button" id="calcSideVentaBtn" onclick="setDolarCalcSide('venta')"
+                  class="px-2 py-1 rounded-md text-[10px] font-bold text-white cursor-pointer" style="background:#0D7A5F;">Venta</button>
+                <button type="button" id="calcSideCompraBtn" onclick="setDolarCalcSide('compra')"
+                  class="px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer" style="color: var(--text-muted);">Compra</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="min-w-0">
+                <label class="text-[10px] font-bold block mb-1" style="color: var(--text-muted);">Dólares (US$)</label>
+                <input id="calcUsdInput" type="number" inputmode="decimal" step="any" placeholder="Ej: 50"
+                  oninput="onCalcUsdInput(this.value)"
+                  class="w-full px-2.5 py-2 rounded-xl solid-input font-bold text-sm" />
+              </div>
+              <div class="min-w-0">
+                <label class="text-[10px] font-bold block mb-1" style="color: var(--text-muted);">Pesos (ARS $)</label>
+                <input id="calcArsInput" type="number" inputmode="decimal" step="any" placeholder="Ej: 82750"
+                  oninput="onCalcArsInput(this.value)"
+                  class="w-full px-2.5 py-2 rounded-xl solid-input font-bold text-sm" />
+              </div>
+            </div>
+
+            <!-- Atajos rápidos en USD -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="setQuickCalcUsd(10)" class="selector-pill px-2 py-1 rounded-lg text-[10px] font-bold">US$ 10</button>
+              <button type="button" onclick="setQuickCalcUsd(20)" class="selector-pill px-2 py-1 rounded-lg text-[10px] font-bold">US$ 20</button>
+              <button type="button" onclick="setQuickCalcUsd(50)" class="selector-pill px-2 py-1 rounded-lg text-[10px] font-bold">US$ 50</button>
+              <button type="button" onclick="setQuickCalcUsd(100)" class="selector-pill px-2 py-1 rounded-lg text-[10px] font-bold">US$ 100</button>
+              <button type="button" onclick="clearDolarCalc()" class="selector-pill px-2 py-1 rounded-lg text-[10px] font-semibold ml-auto">Limpiar</button>
+            </div>
+
+            <!-- Acciones directas con el resultado -->
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button type="button" onclick="copyDolarCalcResult()" class="py-2 px-2.5 rounded-xl solid-card text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1">
+                <span>📋</span>
+                <span>Copiar cálculo</span>
+              </button>
+              <button type="button" onclick="loadCalcAmountIntoQuickExpense()" class="py-2 px-2.5 rounded-xl text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1" style="background:#10B981; color:#052E16;">
+                <span>🧾</span>
+                <span>Cargar como gasto</span>
+              </button>
+            </div>
+            <div id="dolarCalcFeedback" class="text-[11px] font-bold text-center is-hidden" style="color:#10B981;"></div>
+          </div>
+
+          <!-- BLOQUE 2: COTIZACIONES EN VIVO (5 DÓLARES CLAVE) -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="font-bold text-xs" style="color: var(--text-muted);">📊 Cotizaciones en vivo (tocá para calcular)</span>
+              <span class="text-[10px] font-bold" style="color:#10B981;" id="dolarLastSyncLabel">DolarApi</span>
+            </div>
+            <div id="dolarQuotesGrid" class="grid grid-cols-2 gap-1.5"></div>
+            <button type="button" id="setPrimaryDolarBtn" onclick="setSelectedDolarAsPrimary()"
+              class="w-full mt-2 py-2 px-3 rounded-xl solid-elevated text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5"
+              style="color:#10B981; border: 1px solid rgba(16,185,129,0.35);">
+              <span>⭐</span>
+              <span id="setPrimaryDolarBtnText">Usar como dólar principal de la app</span>
+            </button>
+          </div>
+
+          <!-- BLOQUE 3: VALOR MANUAL / OFFLINE -->
+          <div class="solid-card p-2.5 rounded-2xl">
+            <label class="text-[11px] font-bold block mb-1.5" style="color: var(--text-muted);">
+              ✏️ Cotización manual / Offline (ARS por US$ 1):
+            </label>
+            <div class="flex gap-1.5 items-center">
+              <input id="manualDolarRateInput" type="number" step="0.5" placeholder="1655"
+                class="flex-1 px-3 py-2 rounded-xl solid-input font-bold text-xs" />
+              <button type="button" onclick="saveManualDolarRate()" class="px-3 py-2 rounded-xl font-bold text-xs cursor-pointer shrink-0" style="background:#10B981; color:#052E16;">
+                ✔ Fijar Manual
               </button>
             </div>
           </div>
-
-          <div>
-            <label class="font-bold block mb-1" style="color: var(--text-muted);">
-              Valor de Venta en Pesos (ARS) — Editable manualmente:
-            </label>
-            <input id="manualDolarRateInput" type="number" step="0.5" placeholder="1015"
-              class="w-full px-3 py-2.5 rounded-xl solid-input font-bold text-sm" />
-          </div>
-        </div>
-
-        <div class="flex gap-2 mt-4">
-          <button onclick="closeDolarRateModal()" class="px-4 py-2.5 rounded-xl solid-card font-bold text-xs cursor-pointer">
-            Cerrar
-          </button>
-          <button onclick="saveManualDolarRate()" class="flex-1 py-2.5 rounded-xl font-bold text-xs cursor-pointer" style="background:#10B981; color:#052E16;">
-            ✔ Guardar Cotización
-          </button>
         </div>
       </div>
     </div>
@@ -2415,7 +2472,14 @@
         }
       }
 
-      // 0. Cinta Dólar Oficial
+      // 0. Cinta Dólar (Principal activo)
+      const topTitleEl = document.getElementById('topDolarTitleText');
+      if (topTitleEl) {
+        const pMeta = DOLAR_TYPE_CATALOG.find(x => x.key === primaryDolarKey) || DOLAR_TYPE_CATALOG[0];
+        topTitleEl.innerText = dolarIsManualOverride
+          ? '💵 Dólar Manual'
+          : `💵 Dólar ${pMeta.label} (Venta)`;
+      }
       const topRateEl = document.getElementById('topDolarRateText');
       if (topRateEl) topRateEl.innerText = `$ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')} ARS`;
       const sourceBadgeEl = document.getElementById('dolarSourceBadge');
@@ -2438,73 +2502,446 @@
     }
 
     function openDolarRateModal() {
-      document.getElementById('manualDolarRateInput').value = OFICIAL_SELL_RATE;
+      const manualEl = document.getElementById('manualDolarRateInput');
+      if (manualEl) manualEl.value = OFICIAL_SELL_RATE;
       const statusLabel = document.getElementById('dolarLastSyncLabel');
       const fechaLabel = document.getElementById('dolarFechaActualizacionLabel');
-      if (statusLabel) statusLabel.innerText = dolarLastSyncText;
+      if (statusLabel) statusLabel.innerText = dolarRateSource || 'DolarApi';
       if (fechaLabel) {
         fechaLabel.innerText = dolarFechaActualizacion
-          ? `Última actualización: ${dolarFechaActualizacion} hs`
-          : 'Presioná Actualizar Tasa para consultar en vivo';
+          ? `Actualizado: ${dolarFechaActualizacion} hs`
+          : 'Tocá Actualizar para consultar en vivo';
       }
+      calcDolarKey = primaryDolarKey || 'oficial';
+      const fb = document.getElementById('dolarCalcFeedback');
+      if (fb) fb.classList.add('is-hidden');
+      renderDolarQuotesGrid();
+      updateDolarCalcHeaderAndRecalc();
       document.getElementById('dolarRateModal').classList.remove('is-hidden');
+      // Si los datos en caché tienen más de 15 minutos, refrescar silenciosamente al abrir
+      if (isOnline && (!dolarQuotesFetchedAtMs || (Date.now() - dolarQuotesFetchedAtMs > 15 * 60 * 1000))) {
+        fetchLiveDolarOficial(true);
+      }
+    }
+
+    const DOLAR_CACHE_STORAGE_KEY = 'realito_dolar_quotes_cache_v1';
+    const DOLAR_TYPE_CATALOG = [
+      { key: 'oficial', label: 'Oficial', icon: '🏛️', desc: 'Banco Nación' },
+      { key: 'blue', label: 'Blue', icon: '💵', desc: 'Informal' },
+      { key: 'bolsa', label: 'MEP', icon: '📈', desc: 'Dólar Bolsa' },
+      { key: 'cripto', label: 'Cripto', icon: '🪙', desc: 'USDT / USDC' },
+      { key: 'tarjeta', label: 'Tarjeta', icon: '💳', desc: 'Consumos exterior' }
+    ];
+
+    let dolarQuotesMap = {
+      oficial: { compra: 1520, venta: OFICIAL_SELL_RATE || 1570 },
+      blue: { compra: 0, venta: 0 },
+      bolsa: { compra: 0, venta: 0 },
+      cripto: { compra: 0, venta: 0 },
+      tarjeta: { compra: 0, venta: 0 }
+    };
+    let primaryDolarKey = 'oficial';
+    let calcDolarKey = 'oficial';
+    let calcDolarSide = 'venta'; // 'venta' | 'compra'
+    let dolarIsManualOverride = false;
+    let dolarQuotesFetchedAtMs = 0;
+    let calcLastEditedField = 'usd'; // 'usd' | 'ars'
+
+    function loadDolarQuotesCache() {
+      try {
+        const raw = localStorage.getItem(DOLAR_CACHE_STORAGE_KEY);
+        if (!raw) return;
+        const cached = JSON.parse(raw);
+        if (cached && cached.quotes && typeof cached.quotes === 'object') {
+          dolarQuotesMap = { ...dolarQuotesMap, ...cached.quotes };
+        }
+        if (cached && cached.primaryDolarKey && DOLAR_TYPE_CATALOG.some(x => x.key === cached.primaryDolarKey)) {
+          primaryDolarKey = cached.primaryDolarKey;
+          calcDolarKey = primaryDolarKey;
+        }
+        if (cached && typeof cached.isManual === 'boolean') {
+          dolarIsManualOverride = cached.isManual;
+        }
+        if (cached && cached.fetchedAtMs) {
+          dolarQuotesFetchedAtMs = Number(cached.fetchedAtMs) || 0;
+        }
+        if (cached && cached.source) {
+          dolarRateSource = cached.source;
+        }
+        if (cached && cached.fechaTexto) {
+          dolarFechaActualizacion = cached.fechaTexto;
+        }
+        if (!dolarIsManualOverride && dolarQuotesMap[primaryDolarKey] && dolarQuotesMap[primaryDolarKey].venta > 0) {
+          OFICIAL_SELL_RATE = Number(dolarQuotesMap[primaryDolarKey].venta);
+        }
+      } catch (_) {}
+    }
+
+    function saveDolarQuotesCache() {
+      try {
+        localStorage.setItem(DOLAR_CACHE_STORAGE_KEY, JSON.stringify({
+          quotes: dolarQuotesMap,
+          primaryDolarKey,
+          isManual: dolarIsManualOverride,
+          fetchedAtMs: dolarQuotesFetchedAtMs,
+          source: dolarRateSource,
+          fechaTexto: dolarFechaActualizacion
+        }));
+      } catch (_) {}
+    }
+
+    function getActiveCalcUnitRate() {
+      if (dolarIsManualOverride && calcDolarKey === primaryDolarKey) {
+        return OFICIAL_SELL_RATE;
+      }
+      const q = dolarQuotesMap[calcDolarKey];
+      if (q) {
+        const chosen = calcDolarSide === 'compra' ? (q.compra || q.venta) : (q.venta || q.compra);
+        if (chosen > 0) return Number(chosen);
+      }
+      return OFICIAL_SELL_RATE || 1570;
+    }
+
+    function renderDolarQuotesGrid() {
+      const grid = document.getElementById('dolarQuotesGrid');
+      if (!grid) return;
+      grid.innerHTML = DOLAR_TYPE_CATALOG.map(item => {
+        const q = dolarQuotesMap[item.key] || { compra: 0, venta: 0 };
+        const isSelected = calcDolarKey === item.key;
+        const isPrimary = !dolarIsManualOverride && primaryDolarKey === item.key;
+        const ventaTxt = q.venta > 0 ? `$ ${Number(q.venta).toLocaleString('es-AR')}` : '—';
+        const compraTxt = q.compra > 0 ? `$ ${Number(q.compra).toLocaleString('es-AR')}` : '—';
+        return `
+          <button type="button" onclick="selectDolarCard('${item.key}')"
+            class="selector-pill p-2.5 rounded-xl flex flex-col justify-between gap-1 ${isSelected ? 'active' : ''}">
+            <div class="flex items-center justify-between gap-1 w-full">
+              <span class="font-bold text-[11px] truncate">${item.icon} ${item.label}</span>
+              ${isPrimary ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-extrabold shrink-0" style="background:rgba(16,185,129,0.2); color:#10B981;">Principal</span>` : ''}
+            </div>
+            <div class="flex items-baseline justify-between w-full mt-0.5">
+              <span class="text-[10px]" style="color: var(--text-muted);">V:</span>
+              <strong class="text-xs font-extrabold" style="color: ${isSelected ? '#10B981' : 'var(--text-main)'};">${ventaTxt}</strong>
+            </div>
+            <div class="flex items-baseline justify-between w-full">
+              <span class="text-[10px]" style="color: var(--text-muted);">C:</span>
+              <span class="text-[10px] font-semibold" style="color: var(--text-muted);">${compraTxt}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const primaryBtn = document.getElementById('setPrimaryDolarBtn');
+      const primaryBtnText = document.getElementById('setPrimaryDolarBtnText');
+      const selMeta = DOLAR_TYPE_CATALOG.find(x => x.key === calcDolarKey) || DOLAR_TYPE_CATALOG[0];
+      if (primaryBtn && primaryBtnText) {
+        if (!dolarIsManualOverride && primaryDolarKey === calcDolarKey) {
+          primaryBtnText.innerText = `✔ ${selMeta.label} ya es el dólar principal de la app`;
+          primaryBtn.style.opacity = '0.75';
+        } else {
+          primaryBtnText.innerText = `Usar Dólar ${selMeta.label} como principal de la app`;
+          primaryBtn.style.opacity = '1';
+        }
+      }
+    }
+
+    function selectDolarCard(key) {
+      if (!DOLAR_TYPE_CATALOG.some(x => x.key === key)) return;
+      calcDolarKey = key;
+      renderDolarQuotesGrid();
+      updateDolarCalcHeaderAndRecalc();
+      try { navigator.vibrate?.(10); } catch (_) {}
+    }
+
+    function setSelectedDolarAsPrimary() {
+      const q = dolarQuotesMap[calcDolarKey];
+      const meta = DOLAR_TYPE_CATALOG.find(x => x.key === calcDolarKey) || DOLAR_TYPE_CATALOG[0];
+      primaryDolarKey = calcDolarKey;
+      dolarIsManualOverride = false;
+      if (q && q.venta > 0) {
+        OFICIAL_SELL_RATE = Number(q.venta);
+        const manualEl = document.getElementById('manualDolarRateInput');
+        if (manualEl) manualEl.value = OFICIAL_SELL_RATE;
+      }
+      dolarRateSource = (primaryDolarKey === 'oficial') ? 'Banco Nación' : meta.label;
+      dolarLastSyncText = `${meta.label} (Venta): $ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')} ARS`;
+      saveDolarQuotesCache();
+      saveStateToLocalStorage();
+      renderDolarQuotesGrid();
+      updateDolarCalcHeaderAndRecalc();
+      renderAll();
+      showDolarCalcFeedback(`✔ Dólar ${meta.label} fijado como principal ($ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')})`);
+    }
+
+    function setDolarCalcSide(side) {
+      calcDolarSide = (side === 'compra') ? 'compra' : 'venta';
+      const vBtn = document.getElementById('calcSideVentaBtn');
+      const cBtn = document.getElementById('calcSideCompraBtn');
+      if (vBtn && cBtn) {
+        if (calcDolarSide === 'venta') {
+          vBtn.style.background = '#0D7A5F';
+          vBtn.style.color = '#FFFFFF';
+          cBtn.style.background = '';
+          cBtn.style.color = 'var(--text-muted)';
+        } else {
+          cBtn.style.background = '#0D7A5F';
+          cBtn.style.color = '#FFFFFF';
+          vBtn.style.background = '';
+          vBtn.style.color = 'var(--text-muted)';
+        }
+      }
+      updateDolarCalcHeaderAndRecalc();
+    }
+
+    function updateDolarCalcHeaderAndRecalc() {
+      const rate = getActiveCalcUnitRate();
+      const meta = DOLAR_TYPE_CATALOG.find(x => x.key === calcDolarKey) || DOLAR_TYPE_CATALOG[0];
+      const sideTxt = calcDolarSide === 'compra' ? 'Compra' : 'Venta';
+      const lbl = document.getElementById('dolarCalcActiveRateLabel');
+      if (lbl) {
+        lbl.innerText = (dolarIsManualOverride && calcDolarKey === primaryDolarKey)
+          ? `Manual • $ ${rate.toLocaleString('es-AR')}`
+          : `${meta.label} • ${sideTxt} $ ${rate.toLocaleString('es-AR')}`;
+      }
+      const usdEl = document.getElementById('calcUsdInput');
+      const arsEl = document.getElementById('calcArsInput');
+      if (!usdEl || !arsEl) return;
+      if (calcLastEditedField === 'usd' && usdEl.value !== '') {
+        onCalcUsdInput(usdEl.value);
+      } else if (calcLastEditedField === 'ars' && arsEl.value !== '') {
+        onCalcArsInput(arsEl.value);
+      }
+    }
+
+    function onCalcUsdInput(rawVal) {
+      calcLastEditedField = 'usd';
+      const arsEl = document.getElementById('calcArsInput');
+      if (!arsEl) return;
+      const num = parseFloat(String(rawVal).replace(',', '.'));
+      if (isNaN(num) || num <= 0) {
+        arsEl.value = '';
+        return;
+      }
+      const rate = getActiveCalcUnitRate();
+      arsEl.value = Math.round(num * rate);
+    }
+
+    function onCalcArsInput(rawVal) {
+      calcLastEditedField = 'ars';
+      const usdEl = document.getElementById('calcUsdInput');
+      if (!usdEl) return;
+      const num = parseFloat(String(rawVal).replace(',', '.'));
+      if (isNaN(num) || num <= 0) {
+        usdEl.value = '';
+        return;
+      }
+      const rate = getActiveCalcUnitRate();
+      usdEl.value = rate > 0 ? Number((num / rate).toFixed(2)) : '';
+    }
+
+    function setQuickCalcUsd(usdAmount) {
+      const usdEl = document.getElementById('calcUsdInput');
+      if (!usdEl) return;
+      usdEl.value = usdAmount;
+      onCalcUsdInput(usdAmount);
+      try { navigator.vibrate?.(10); } catch (_) {}
+    }
+
+    function clearDolarCalc() {
+      const usdEl = document.getElementById('calcUsdInput');
+      const arsEl = document.getElementById('calcArsInput');
+      if (usdEl) usdEl.value = '';
+      if (arsEl) arsEl.value = '';
+      const fb = document.getElementById('dolarCalcFeedback');
+      if (fb) fb.classList.add('is-hidden');
+    }
+
+    function showDolarCalcFeedback(msg, isError = false) {
+      const fb = document.getElementById('dolarCalcFeedback');
+      if (!fb) return;
+      fb.innerText = msg;
+      fb.style.color = isError ? '#FB7185' : '#10B981';
+      fb.classList.remove('is-hidden');
+      setTimeout(() => fb.classList.add('is-hidden'), 3500);
+    }
+
+    function copyDolarCalcResult() {
+      const usdEl = document.getElementById('calcUsdInput');
+      const arsEl = document.getElementById('calcArsInput');
+      const usdVal = parseFloat(usdEl ? usdEl.value : '');
+      const arsVal = parseFloat(arsEl ? arsEl.value : '');
+      if (isNaN(usdVal) || usdVal <= 0 || isNaN(arsVal) || arsVal <= 0) {
+        showDolarCalcFeedback('⚠️ Ingresá un monto en US$ o ARS primero.', true);
+        return;
+      }
+      const meta = DOLAR_TYPE_CATALOG.find(x => x.key === calcDolarKey) || DOLAR_TYPE_CATALOG[0];
+      const rate = getActiveCalcUnitRate();
+      const sideTxt = calcDolarSide === 'compra' ? 'Compra' : 'Venta';
+      const summary = `US$ ${usdVal.toLocaleString('es-AR', { maximumFractionDigits: 2 })} = $ ${Math.round(arsVal).toLocaleString('es-AR')} ARS (Dólar ${meta.label} ${sideTxt} $ ${rate.toLocaleString('es-AR')})`;
+      try {
+        navigator.clipboard.writeText(summary);
+      } catch (_) {}
+      showDolarCalcFeedback(`✔ Copiado: ${summary}`);
+    }
+
+    function loadCalcAmountIntoQuickExpense() {
+      const usdEl = document.getElementById('calcUsdInput');
+      const arsEl = document.getElementById('calcArsInput');
+      const arsVal = Math.round(parseFloat(arsEl ? arsEl.value : ''));
+      const usdVal = parseFloat(usdEl ? usdEl.value : '');
+      if (isNaN(arsVal) || arsVal <= 0) {
+        showDolarCalcFeedback('⚠️ Calculá un monto primero para cargarlo como gasto.', true);
+        return;
+      }
+      const meta = DOLAR_TYPE_CATALOG.find(x => x.key === calcDolarKey) || DOLAR_TYPE_CATALOG[0];
+      closeDolarRateModal();
+      openQuickModal('expense');
+      quickExpression = String(arsVal);
+      updateQuickDisplay();
+      const noteEl = document.getElementById('quickNoteInput');
+      if (noteEl && !isNaN(usdVal) && usdVal > 0) {
+        noteEl.value = `US$ ${usdVal.toLocaleString('es-AR', { maximumFractionDigits: 2 })} (${meta.label})`;
+      }
     }
 
     function closeDolarRateModal() {
       document.getElementById('dolarRateModal').classList.add('is-hidden');
     }
 
-    async function fetchLiveDolarOficial() {
+    function formatApiTimestamp(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      const valid = !isNaN(d.getTime()) ? d : new Date();
+      return valid.toLocaleDateString('es-AR') + ' ' + valid.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    async function fetchLiveDolarOficial(silent = false) {
+      if (typeof fetch !== 'function') return false;
       const statusLabel = document.getElementById('dolarLastSyncLabel');
       const fechaLabel = document.getElementById('dolarFechaActualizacionLabel');
-      if (statusLabel) statusLabel.innerText = 'Consultando cotización Banco Nación...';
+      const refreshBtn = document.getElementById('dolarRefreshBtn');
+      if (!silent) {
+        if (statusLabel) statusLabel.innerText = 'Consultando...';
+        if (refreshBtn) refreshBtn.disabled = true;
+      }
+
+      let updated = false;
+      let providerName = 'DolarApi';
+      let latestIso = null;
+
+      // 1. Fuente principal gratuita: DolarApi.com (/v1/dolares trae las 5 cotizaciones en 1 llamada)
       try {
-        const res = await fetch('https://dolarapi.com/v1/dolares/oficial');
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.venta) {
-            OFICIAL_SELL_RATE = Number(data.venta);
-            dolarRateSource = 'Banco Nación';
-            dolarLastSyncText = `Banco Nación (Venta): $ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')} ARS`;
-
-            if (data.fechaActualizacion) {
-              const d = new Date(data.fechaActualizacion);
-              dolarFechaActualizacion = isNaN(d.getTime())
-                ? new Date().toLocaleDateString('es-AR') + ' ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-                : d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-            } else {
-              const now = new Date();
-              dolarFechaActualizacion = now.toLocaleDateString('es-AR') + ' ' + now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-            }
-
-            document.getElementById('manualDolarRateInput').value = OFICIAL_SELL_RATE;
-            if (statusLabel) statusLabel.innerText = dolarLastSyncText;
-            if (fechaLabel) fechaLabel.innerText = `Última actualización: ${dolarFechaActualizacion} hs`;
-            saveStateToLocalStorage();
-            renderAll();
-            try { navigator.vibrate?.(15); } catch (_) {}
-            return;
+        const res = await fetch('https://dolarapi.com/v1/dolares', { cache: 'no-store' });
+        if (res && res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list) && list.length > 0) {
+            list.forEach(item => {
+              if (item && item.casa && dolarQuotesMap[item.casa]) {
+                dolarQuotesMap[item.casa] = {
+                  compra: Number(item.compra) || 0,
+                  venta: Number(item.venta) || 0
+                };
+                if (item.fechaActualizacion && !latestIso) {
+                  latestIso = item.fechaActualizacion;
+                }
+              }
+            });
+            updated = true;
+            providerName = 'DolarApi';
           }
         }
       } catch (_) {}
-      dolarRateSource = 'Banco Nación';
-      dolarLastSyncText = `Banco Nación (Venta): $ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')} ARS`;
-      if (statusLabel) statusLabel.innerText = dolarLastSyncText;
-      if (fechaLabel && dolarFechaActualizacion) fechaLabel.innerText = `Última actualización: ${dolarFechaActualizacion} hs`;
-      renderAll();
+
+      // 2. Respaldo automático gratuito: Bluelytics (/v2/latest) si DolarApi falló
+      if (!updated) {
+        try {
+          const res2 = await fetch('https://api.bluelytics.com.ar/v2/latest', { cache: 'no-store' });
+          if (res2 && res2.ok) {
+            const data2 = await res2.json();
+            if (data2 && data2.oficial && data2.oficial.value_sell) {
+              dolarQuotesMap.oficial = {
+                compra: Number(data2.oficial.value_buy) || 0,
+                venta: Number(data2.oficial.value_sell) || 0
+              };
+              if (data2.blue && data2.blue.value_sell) {
+                dolarQuotesMap.blue = {
+                  compra: Number(data2.blue.value_buy) || 0,
+                  venta: Number(data2.blue.value_sell) || 0
+                };
+              }
+              latestIso = data2.last_update || null;
+              updated = true;
+              providerName = 'Bluelytics';
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (refreshBtn) refreshBtn.disabled = false;
+
+      if (updated) {
+        dolarQuotesFetchedAtMs = Date.now();
+        dolarFechaActualizacion = formatApiTimestamp(latestIso);
+        const primaryQuote = dolarQuotesMap[primaryDolarKey];
+        const primaryMeta = DOLAR_TYPE_CATALOG.find(x => x.key === primaryDolarKey) || DOLAR_TYPE_CATALOG[0];
+
+        if (!dolarIsManualOverride && primaryQuote && primaryQuote.venta > 0) {
+          OFICIAL_SELL_RATE = Number(primaryQuote.venta);
+          dolarRateSource = (primaryDolarKey === 'oficial') ? 'Banco Nación' : primaryMeta.label;
+          dolarLastSyncText = `${primaryMeta.label} (Venta): $ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')} ARS`;
+        }
+
+        saveDolarQuotesCache();
+        const manualEl = document.getElementById('manualDolarRateInput');
+        if (manualEl) manualEl.value = OFICIAL_SELL_RATE;
+        if (statusLabel) statusLabel.innerText = `${providerName} • En vivo`;
+        if (fechaLabel) fechaLabel.innerText = `Actualizado: ${dolarFechaActualizacion} hs`;
+
+        renderDolarQuotesGrid();
+        updateDolarCalcHeaderAndRecalc();
+
+        // Solo persistimos al snapshot maestro si el usuario lo pidió manualmente (nunca en auto-refresh silencioso)
+        if (!silent) {
+          saveStateToLocalStorage();
+          showDolarCalcFeedback(`✔ Cotizaciones actualizadas vía ${providerName}`);
+          try { navigator.vibrate?.(15); } catch (_) {}
+        }
+        renderAll();
+        return true;
+      }
+
+      if (!silent) {
+        if (statusLabel) statusLabel.innerText = 'Sin conexión (caché)';
+        showDolarCalcFeedback('⚠️ Sin conexión: usando última cotización guardada.', true);
+      }
+      renderDolarQuotesGrid();
+      return false;
+    }
+
+    function maybeAutoRefreshDolarRates() {
+      if (!isOnline || typeof fetch !== 'function') return;
+      const THIRTY_MIN_MS = 30 * 60 * 1000;
+      if (!dolarQuotesFetchedAtMs || (Date.now() - dolarQuotesFetchedAtMs > THIRTY_MIN_MS)) {
+        fetchLiveDolarOficial(true);
+      }
     }
 
     function saveManualDolarRate() {
       const val = parseFloat(document.getElementById('manualDolarRateInput').value);
       if (!isNaN(val) && val > 0) {
         OFICIAL_SELL_RATE = val;
-        dolarRateSource = 'Banco Nación';
-        dolarLastSyncText = `Cotización de Venta: $ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')} ARS`;
-        enqueueOutbox('exchange_rates', 'UPDATE', `Dólar Oficial fijado en $ ${OFICIAL_SELL_RATE}`);
+        dolarIsManualOverride = true;
+        dolarRateSource = 'Manual';
+        dolarLastSyncText = `Valor Manual: $ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')} ARS`;
+        dolarFechaActualizacion = formatApiTimestamp(null);
+        saveDolarQuotesCache();
+        enqueueOutbox('exchange_rates', 'UPDATE', `Dólar fijado manualmente en $ ${OFICIAL_SELL_RATE}`);
         saveStateToLocalStorage();
+        renderDolarQuotesGrid();
+        updateDolarCalcHeaderAndRecalc();
         renderAll();
+        showDolarCalcFeedback(`✔ Valor manual fijado en $ ${OFICIAL_SELL_RATE.toLocaleString('es-AR')}`);
+      } else {
+        showDolarCalcFeedback('⚠️ Ingresá un valor mayor a $ 0.', true);
       }
-      closeDolarRateModal();
     }
 
     const AVAILABLE_ICONS = [
@@ -4905,6 +5342,7 @@
     }
 
     loadStateFromLocalStorage();
+    loadDolarQuotesCache();
     loadSupabaseConfig();
     updateThemeColorMeta();
     renderAll();
@@ -4912,6 +5350,7 @@
     if (supabaseUrl && supabaseAnonKey) {
       pullFromSupabaseCloud(false);
     }
+    maybeAutoRefreshDolarRates();
 
     // Detección automática de conectividad Offline / Online + Auto-sync al volver de segundo plano
     let lastAutoPullTimestamp = Date.now();
@@ -4960,7 +5399,7 @@
     // Registro de Service Worker para soporte Offline 100% y Auto-actualización Silenciosa
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=19').then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=20').then((reg) => {
           reg.update().catch(() => {});
           setInterval(() => {
             reg.update().catch(() => {});

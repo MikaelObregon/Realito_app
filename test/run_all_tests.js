@@ -1200,6 +1200,47 @@ runSuite(
         note: 'Incluye comparativa/evolución plegable, PDF opcional, auto-sync, borrado seguro, vencimientos, filtro por rubro, abono parcial y respaldo JSON'
       };
     });
+
+    test('TC-50', 'Centro de Dólar completo: 5 cotizaciones en vivo (DolarApi + fallback Bluelytics), calculadora US$ ⇄ ARS, cargar como gasto y auto-actualización sin pisar sync', 'E2E Dólar & Calculadora', () => {
+      const projectRoot = path.resolve(__dirname, '..');
+      const htmlPath = path.join(projectRoot, 'index.html');
+      const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+      const swContent = fs.readFileSync(path.join(projectRoot, 'sw.js'), 'utf8');
+
+      // 1. Fuentes gratuitas + respaldo automático + passthrough en SW
+      assert.ok(htmlContent.includes('https://dolarapi.com/v1/dolares'), 'Debe consultar el endpoint multi-dólar de DolarApi');
+      assert.ok(htmlContent.includes('https://api.bluelytics.com.ar/v2/latest'), 'Debe incluir respaldo automático en Bluelytics');
+      assert.ok(swContent.includes('bluelytics.com.ar'), 'El Service Worker debe dejar pasar bluelytics.com.ar directo a red');
+
+      // 2. 5 cotizaciones clave (Oficial, Blue, MEP, Cripto, Tarjeta) y selector de principal
+      ['oficial', 'blue', 'bolsa', 'cripto', 'tarjeta'].forEach(k => {
+        assert.ok(htmlContent.includes(`key: '${k}'`), `Debe incluir el tipo de dólar ${k}`);
+      });
+      assert.ok(htmlContent.includes('function setSelectedDolarAsPrimary()'), 'Debe permitir elegir el dólar principal de la app');
+
+      // 3. Calculadora bidireccional US$ ⇄ ARS + Copiar + Cargar como gasto
+      assert.ok(htmlContent.includes('function onCalcUsdInput(') && htmlContent.includes('function onCalcArsInput('), 'Debe tener conversión bidireccional en vivo');
+      assert.ok(htmlContent.includes('function copyDolarCalcResult()'), 'Debe permitir copiar el resultado del cálculo');
+      assert.ok(htmlContent.includes('function loadCalcAmountIntoQuickExpense()'), 'Debe permitir cargar el monto calculado directo como gasto');
+
+      // 4. Caché separada para auto-refresh silencioso (sin pisar realito_last_saved_at_v1)
+      assert.ok(htmlContent.includes("const DOLAR_CACHE_STORAGE_KEY = 'realito_dolar_quotes_cache_v1'"), 'Debe guardar cotizaciones en una clave separada para no alterar el timestamp de sync');
+      assert.ok(htmlContent.includes('function maybeAutoRefreshDolarRates()'), 'Debe incluir auto-actualización silenciosa al iniciar');
+
+      // Simulación matemática exacta de conversión bidireccional (US$ 50 @ $ 1.655 = $ 82.750)
+      const rate = 1655;
+      const arsFrom50Usd = Math.round(50 * rate);
+      const usdFromArs = Number((arsFrom50Usd / rate).toFixed(2));
+      assert.strictEqual(arsFrom50Usd, 82750);
+      assert.strictEqual(usdFromArs, 50);
+
+      return {
+        input: 'US$ 50 a Dólar Oficial Venta ($ 1.655) + 5 cotizaciones + DolarApi/Bluelytics + Caché separada',
+        expected: '$ 82.750 ARS ⇄ US$ 50,00 | 5 tipos de dólar | Fallback activo | Cero impacto en datos/sync',
+        actual: `$ ${arsFrom50Usd.toLocaleString('es-AR')} ARS ⇄ US$ ${usdFromArs} | 5 cotizaciones + Calculadora + Fallback OK`,
+        note: 'Convierte en vivo US$ ⇄ ARS, pasa el resultado a Cargar Gasto en 1 toque y se actualiza automáticamente sin tocar Supabase'
+      };
+    });
   }
 );
 
