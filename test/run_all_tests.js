@@ -1241,6 +1241,25 @@ runSuite(
         note: 'Convierte en vivo US$ ⇄ ARS, pasa el resultado a Cargar Gasto en 1 toque y se actualiza automáticamente sin tocar Supabase'
       };
     });
+
+    test('TC-51', 'Tarjetas de Gastos Fijos limpias igual que Movimientos: tocar tarjeta abre edición (›), sin botón "Editar", con protección stopPropagation en ✓ y ⠿', 'E2E UX Fijos', () => {
+      const projectRoot = path.resolve(__dirname, '..');
+      const htmlPath = path.join(projectRoot, 'index.html');
+      const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+
+      assert.ok(htmlContent.includes('onclick="openEditBillCard(\'${bill.id}\')"'), 'La tarjeta completa de gasto fijo debe abrir el modal al tocarla');
+      assert.ok(htmlContent.includes('function openEditBillCard(billId)'), 'Debe existir openEditBillCard con protección tras arrastre táctil');
+      assert.ok(htmlContent.includes("onclick=\"event.stopPropagation(); toggleBillPaid('${bill.id}')\""), 'El check ✓ debe frenar la propagación para no abrir edición');
+      assert.ok(htmlContent.includes('onclick="event.stopPropagation()"') && htmlContent.includes('lastBillDragEndAt = Date.now()'), 'El agarre ⠿ y el fin de arrastre deben proteger contra aperturas accidentales');
+      assert.strictEqual(htmlContent.includes("onclick=\"openEditBillModal('${bill.id}')\""), false, 'Ya no debe existir el botón redundante "Editar" en las tarjetas de gastos fijos');
+
+      return {
+        input: 'Inspección de renderBillCardHtml() y openEditBillCard() en index.html',
+        expected: 'Tarjeta tocable con flecha › igual que Movimientos + stopPropagation en ✓ y ⠿ + guard anti-drag',
+        actual: 'Botón "Editar" reemplazado por tarjeta tocable con › y protecciones activas',
+        note: 'Mantiene coherencia visual 1:1 entre Movimientos y Gastos Fijos sin conflictos táctiles'
+      };
+    });
   }
 );
 
